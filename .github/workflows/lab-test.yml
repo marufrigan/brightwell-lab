@@ -19,7 +19,8 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps
+            whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
+            golang-go pipx util-linux passwd
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -29,9 +30,25 @@ jobs:
           jq --version
           python3 --version
       - name: Start the lab
-        run: ./lab.sh start && ./lab.sh status
+        env:
+          LAB_NOW: "2027-01-11 09:12:44"   # fixes the time shown in WHOIS replies, as in the book
+        run: |
+          mkdir -p figures
+          ./lab.sh start | tee figures/lab-start.txt
+          ./lab.sh status
       - name: Run every Chapter 2 and 3 command
         run: tests/check-chapters.sh
+      - name: Capture the book's figures as the kali user
+        run: |
+          useradd -m -s /bin/bash kali
+          cp -r "$GITHUB_WORKSPACE" /home/kali/brightwell-lab && chown -R kali:kali /home/kali/brightwell-lab
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-figures.sh > figures/figures.txt
+          head -50 figures/figures.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kali-figures
+          path: figures/
       - name: Show lab log
         if: always()
         run: cat /var/lib/brightwell-lab/labnet.log
