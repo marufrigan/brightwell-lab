@@ -39,6 +39,7 @@ class LabResolver(BaseResolver):
         for name, rrs in z["records"].items():
             self.records[DNSLabel(name)] = rrs
         self.upstream = upstream
+        self.axfr_from = z.get("axfr_allowed_on", "203.0.113.53")
 
     def _zone_for(self, qname):
         best = None
@@ -71,10 +72,32 @@ class LabResolver(BaseResolver):
             return None
         return RR(name, getattr(QTYPE, t), rdata=rd, ttl=ttl)
 
+    def _axfr(self, request, handler, zone):
+        """Zone transfer. Only ns1 (203.0.113.53) allows it, and only over TCP: the deliberate
+        misconfiguration that Chapter 4 finds. Every other server refuses."""
+        reply = request.reply()
+        reply.header.aa = 1
+        server_ip = handler.server.server_address[0]
+        if zone is None or zone != request.q.qname or server_ip != self.axfr_from or handler.protocol != "tcp":
+            reply.header.rcode = RCODE.REFUSED
+            return reply
+        soa = [r for r in self.records.get(zone, []) if r[0].upper() == "SOA"]
+        reply.add_answer(self._rr(zone, "SOA", soa[0][1], self.ttl))
+        for name in sorted(self.records, key=lambda n: (len(n.label), str(n))):
+            if not name.matchSuffix(zone):
+                continue
+            for r in self.records[name]:
+                if r[0].upper() != "SOA":
+                    reply.add_answer(self._rr(name, r[0], r[1], r[2] if len(r) > 2 else self.ttl))
+        reply.add_answer(self._rr(zone, "SOA", soa[0][1], self.ttl))
+        return reply
+
     def resolve(self, request, handler):
         qname = request.q.qname
         qtype = QTYPE[request.q.qtype]
         zone = self._zone_for(qname)
+        if qtype == "AXFR":
+            return self._axfr(request, handler, zone)
         if zone is None:
             return self._forward(request)
         reply = request.reply()

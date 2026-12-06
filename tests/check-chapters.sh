@@ -42,5 +42,15 @@ check "AS lookup (exercise)"        "NORTHLINK"                    'whois AS6451
 check "unfiltered output (exercise)" "e-mail:"                     'whois -B 198.51.100.10'
 check "dev host range (exercise)"   "BRIGHTWELL-WKF-DR"            'curl -s https://rdap.db.ripe.net/ip/198.51.100.66 | jq -r .name'
 
+echo; echo "== Chapter 4"
+check "dig answers A"               "203.0.113.24"                 'dig +short brightwell-logistics.co.uk'
+check "name servers"                "ns1.pennine-cloud.example."   'dig +short NS brightwell-logistics.co.uk'
+check "DMARC policy"                "p=none"                       'dig +short TXT _dmarc.brightwell-logistics.co.uk'
+check "authoritative answer"        "flags: qr aa"                 'dig @ns1.pennine-cloud.example brightwell-logistics.co.uk SOA +norecurse'
+check "ns2 refuses AXFR"            "Transfer failed"              'dig axfr @ns2.pennine-cloud.example brightwell-logistics.co.uk'
+check "ns1 allows AXFR"             "fs01.brightwell-logistics.co.uk" 'dig axfr @ns1.pennine-cloud.example brightwell-logistics.co.uk'
+check "reverse lookup"              "web-lds1-24.pennine-cloud.example" 'host 203.0.113.24'
+check "reverse sweep finds relay"   "mail-relay-old"               'for i in $(seq 0 31); do host 198.51.100.$i; done | grep pointer'
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

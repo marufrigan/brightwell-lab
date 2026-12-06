@@ -203,6 +203,96 @@
         "SOA",
         "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026111401 7200 3600 1209600 3600"
       ]
+    ],
+    "fs01.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "10.20.1.15"
+      ]
+    ],
+    "wkf-vpn.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.65"
+      ]
+    ],
+    "10.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "vpn.brightwell-logistics.co.uk."
+      ]
+    ],
+    "20.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "portal.brightwell-logistics.co.uk."
+      ]
+    ],
+    "21.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "api.brightwell-logistics.co.uk."
+      ]
+    ],
+    "22.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "jira.brightwell-logistics.co.uk."
+      ]
+    ],
+    "25.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "mail-relay-old.brightwell-logistics.co.uk."
+      ]
+    ],
+    "30.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "old.brightwell-logistics.co.uk."
+      ]
+    ],
+    "65.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "wkf-vpn.brightwell-logistics.co.uk."
+      ]
+    ],
+    "66.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "dev.brightwell-logistics.co.uk."
+      ]
+    ],
+    "67.100.51.198.in-addr.arpa": [
+      [
+        "PTR",
+        "staging.brightwell-logistics.co.uk."
+      ]
+    ],
+    "10.113.0.203.in-addr.arpa": [
+      [
+        "PTR",
+        "www.pennine-cloud.example."
+      ]
+    ],
+    "24.113.0.203.in-addr.arpa": [
+      [
+        "PTR",
+        "web-lds1-24.pennine-cloud.example."
+      ]
+    ],
+    "53.113.0.203.in-addr.arpa": [
+      [
+        "PTR",
+        "ns1.pennine-cloud.example."
+      ]
+    ],
+    "54.113.0.203.in-addr.arpa": [
+      [
+        "PTR",
+        "ns2.pennine-cloud.example."
+      ]
     ]
   }
 }
