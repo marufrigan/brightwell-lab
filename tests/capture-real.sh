@@ -33,26 +33,27 @@ run "$WS" "dig +short TXT _dmarc.brightwell-logistics.co.uk"
 fig fig4-r3
 run "$WS" "dig axfr @ns57.domaincontrol.com brightwell-logistics.co.uk"
 
-# Chapter 5. crt.sh is a free service and is often busy, so the download is retried quietly.
+# Chapter 5. crt.sh is a free service and is often busy, so its downloads are retried quietly.
+CS='https://api.certspotter.com/v1/issuances?domain=brightwell-logistics.co.uk&include_subdomains=true'
 Q='https://crt.sh/?q=%25.brightwell-logistics.co.uk'
 mkdir -p "$WS/subdomains"
 fig fig5-r1
-run "$WS" "curl -s \"$Q&output=json\" -o subdomains/real-ct.json" \
-  "for i in 1 2 3 4 5 6; do curl -s --max-time 60 \"$Q&output=json\" -o subdomains/real-ct.json && jq -e 'type == \"array\"' subdomains/real-ct.json >/dev/null 2>&1 && break; sleep 30; done"
-run "$WS" "jq length subdomains/real-ct.json"
-run "$WS" "jq -r '.[] | [.not_before[:10], .common_name, .issuer_name] | @tsv' subdomains/real-ct.json | sort -u"
+run "$WS" "curl -s \"$CS&expand=dns_names&expand=issuer\" -o subdomains/real-certspotter.json"
+run "$WS" "jq length subdomains/real-certspotter.json"
+run "$WS" "jq -r '.[] | [.not_before[:16], .issuer.friendly_name, (.dns_names | join(\" \"))] | @tsv' subdomains/real-certspotter.json"
 
 fig fig5-r2
-run "$WS" "jq -r '.[].name_value' subdomains/real-ct.json | sort -u"
+run "$WS" "jq -r '.[].dns_names[]' subdomains/real-certspotter.json | sort -u"
 run "$WS" "dig +short staging.brightwell-logistics.co.uk"
 run "$WS" "dig +short dev.brightwell-logistics.co.uk"
 
 fig fig5-r3
-run "$WS" "curl -s 'https://api.certspotter.com/v1/issuances?domain=brightwell-logistics.co.uk&include_subdomains=true&expand=dns_names' | jq -r '.[].dns_names[]' | sort -u"
+run "$WS" "curl -s \"$Q&output=json\" -o subdomains/real-ct.json" \
+  "for i in 1 2 3 4 5 6; do curl -s --max-time 60 \"$Q&output=json\" -o subdomains/real-ct.json && jq -e 'type == \"array\"' subdomains/real-ct.json >/dev/null 2>&1 && break; sleep 30; done"
+run "$WS" "jq length subdomains/real-ct.json"
+run "$WS" "jq -r '.[] | [.not_before[:10], .common_name, (.issuer_name | sub(\".*CN=\"; \"\"))] | @tsv' subdomains/real-ct.json | sort -u"
 
 fig fig5-probe
 run "$WS" "jq '.[0]' subdomains/real-ct.json"
-run "$WS" "curl -s \"https://crt.sh/?q=brightwell-logistics.co.uk&output=json\" | jq length" \
-  "for i in 1 2 3 4; do o=\$(curl -s --max-time 60 \"https://crt.sh/?q=brightwell-logistics.co.uk&output=json\" | jq length 2>/dev/null) && [ -n \"\$o\" ] && { echo \"\$o\"; break; }; sleep 20; done"
-run "$WS" "curl -s \"$Q&output=json&exclude=expired&deduplicate=Y\" | jq length" \
-  "for i in 1 2 3 4; do o=\$(curl -s --max-time 60 \"$Q&output=json&exclude=expired&deduplicate=Y\" | jq length 2>/dev/null) && [ -n \"\$o\" ] && { echo \"\$o\"; break; }; sleep 20; done"
+run "$WS" "jq '.[0] | {issuer}' subdomains/real-certspotter.json"
+run "$WS" "jq -r '.[].name_value' subdomains/real-ct.json | sort -u"

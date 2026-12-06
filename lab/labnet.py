@@ -411,13 +411,15 @@ def crtsh(h):
     e = html.escape
     parts = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>crt.sh | {e(q) or 'Certificate Search'}</title>"
              f"<style>{CRT_STYLE}</style></head><body>",
-             "<div class='top'>crt.sh<span>Certificate Search</span></div>",
+             "<div class='top'>crt.sh<span>Identity Search</span></div>",
              "<div class='lab'>Brightwell Lab copy of crt.sh. It holds fictional certificates for the lab only.</div><div class='wrap'>"]
     if not q:
         parts.append("<form><input name='q' size='40'> <input type='submit' value='Search'></form>")
     else:
-        parts.append(f"<table><tr><td class='k'>Criteria</td><td>Type: Identity&nbsp;&nbsp;&nbsp;Match: ILIKE&nbsp;&nbsp;&nbsp;"
-                     f"Search: '{e(q.upper())}'</td></tr></table><p><b>Certificates</b></p>")
+        # Like crt.sh, a search for "%.name" is shown as a single-identity search for the name itself.
+        match, shown = ("Single", q[2:].lower()) if q.startswith("%.") and "%" not in q[2:] else ("ILIKE", q.upper())
+        parts.append(f"<table><tr><td class='k'>Criteria</td><td>Type: Identity&nbsp;&nbsp;&nbsp;Match: {match}&nbsp;&nbsp;&nbsp;"
+                     f"Search: '{e(shown)}'</td></tr></table><p><b>Certificates</b></p>")
         if rows:
             parts.append("<table><tr><th>crt.sh ID</th><th>Logged At</th><th>Not Before</th><th>Not After</th>"
                          "<th>Common Name</th><th>Matching Identities</th><th>Issuer Name</th></tr>")
