@@ -8,7 +8,10 @@
     "whois.ripe.net",
     "rdap.nominet.uk",
     "rdap.db.ripe.net",
-    "data.iana.org"
+    "data.iana.org",
+    "2.0.192.in-addr.arpa",
+    "100.51.198.in-addr.arpa",
+    "113.0.203.in-addr.arpa"
   ],
   "records": {
     "brightwell-logistics.co.uk": [
@@ -181,6 +184,24 @@
       [
         "A",
         "192.0.2.80"
+      ]
+    ],
+    "2.0.192.in-addr.arpa": [
+      [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026111401 7200 3600 1209600 3600"
+      ]
+    ],
+    "100.51.198.in-addr.arpa": [
+      [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026111401 7200 3600 1209600 3600"
+      ]
+    ],
+    "113.0.203.in-addr.arpa": [
+      [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026111401 7200 3600 1209600 3600"
       ]
     ]
   }

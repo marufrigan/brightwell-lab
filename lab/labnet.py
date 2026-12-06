@@ -325,6 +325,15 @@ class RdapHandler(BaseHTTPRequestHandler):
 
 
 # --------------------------------------------------------------------------- main
+class QuickHTTPServer(ThreadingHTTPServer):
+    """HTTPServer.server_bind does a reverse DNS lookup of its own address, which can hang
+    while the lab resolver is being set up. Skip it."""
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name, self.server_port = host, port
+
+
 class TS(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -352,7 +361,7 @@ def main():
         srv = TS((addr, 43), handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    httpd = ThreadingHTTPServer((a.https, 443), RdapHandler)
+    httpd = QuickHTTPServer((a.https, 443), RdapHandler)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(a.cert, a.key)
     httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

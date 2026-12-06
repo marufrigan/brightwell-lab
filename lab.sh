@@ -138,8 +138,8 @@ start() {
     --cert "$STATE/certs/server.crt" --key "$STATE/certs/server.key" \
     --upstream "$(cat "$STATE/upstream")" > "$STATE/labnet.log" 2>&1 &
   echo $! > "$STATE/labnet.pid"
-  for _ in $(seq 1 20); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.3; done
-  running || fail "The lab services did not start. See $STATE/labnet.log"
+  for _ in $(seq 1 40); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.25; done
+  running && grep -q "labnet ready" "$STATE/labnet.log" || fail "The lab services did not start. See $STATE/labnet.log"
   say "WHOIS stand-ins: whois.nic.uk, whois.ripe.net"
   say "RDAP stand-ins: rdap.nominet.uk, rdap.db.ripe.net, data.iana.org"
   say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
