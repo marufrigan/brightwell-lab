@@ -53,6 +53,11 @@ jobs:
         run: sudo ./lab.sh start && ./lab.sh status
       - name: Run every Chapter 2 and 3 command
         run: tests/check-chapters.sh
+      - name: Show lab log and listening sockets
+        if: always()
+        run: |
+          sudo cat /var/lib/brightwell-lab/labnet.log
+          sudo ss -ltnp | grep -E ':(53|43|443) ' || true
       - name: Stop the lab
         if: always()
         run: sudo ./lab.sh stop && ls -l /etc/resolv.conf
