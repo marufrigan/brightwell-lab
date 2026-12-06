@@ -13,15 +13,16 @@ D = "brightwell-logistics.co.uk"
 
 LE = {
     "X3": "C=US, O=Let's Encrypt, CN=Let's Encrypt Authority X3",
-    "R12": "C=US, O=Let's Encrypt, CN=R12",
-    "R13": "C=US, O=Let's Encrypt, CN=R13",
+    # Since June 2026 Let's Encrypt issues from its "Generation Y" intermediates (YR1, YR2, ...)
+    "YR1": "C=US, O=Let's Encrypt, CN=YR1",
+    "YR2": "C=US, O=Let's Encrypt, CN=YR2",
 }
 GODADDY = ("C=US, ST=Arizona, L=Scottsdale, O=\"GoDaddy.com, Inc.\", OU=http://certs.godaddy.com/repository/, "
            "CN=Go Daddy Secure Certificate Authority - G2")
 SECTIGO_DV = ("C=GB, ST=Greater Manchester, L=Salford, O=Sectigo Limited, "
               "CN=Sectigo RSA Domain Validation Secure Server CA")
 DIGICERT = "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1"
-CA_IDS = {LE["X3"]: 16418, LE["R12"]: 295819, LE["R13"]: 295814, GODADDY: 1191, SECTIGO_DV: 1397, DIGICERT: 180753}
+CA_IDS = {LE["X3"]: 16418, LE["YR1"]: 415093, LE["YR2"]: 415097, GODADDY: 1191, SECTIGO_DV: 1397, DIGICERT: 180753}
 
 def n(*labels):
     return [f"{l}.{D}" if l else D for l in labels]
@@ -33,14 +34,14 @@ CERTS = [
     ("", n("", "www"), SECTIGO_DV, "2025-03-04 00:00:00", 396, True),
     ("vpn", n("vpn", "wkf-vpn"), DIGICERT, "2026-02-10 00:00:00", 395, False),
     ("", n("", "www"), SECTIGO_DV, "2026-03-05 00:00:00", 396, True),
-    ("jira", n("jira"), LE["R12"], "2026-08-28 06:14:33", 90, False),
-    ("staging", n("staging"), LE["R13"], "2026-10-05 15:47:10", 90, True),
-    ("jenkins", n("jenkins"), LE["R12"], "2026-10-12 21:03:58", 90, False),
-    ("jira", n("jira"), LE["R13"], "2026-10-27 06:15:02", 90, False),
-    ("dev", n("dev") + ["*.dev." + D], LE["R12"], "2026-11-20 10:31:44", 90, True),
-    ("portal", n("portal", "api"), LE["R13"], "2026-11-30 08:02:19", 90, False),
-    ("staging", n("staging"), LE["R12"], "2026-12-04 15:47:31", 90, True),
-    ("jenkins", n("jenkins"), LE["R13"], "2026-12-11 21:04:12", 90, False),
+    ("jira", n("jira"), LE["YR1"], "2026-08-28 06:14:33", 90, False),
+    ("staging", n("staging"), LE["YR2"], "2026-10-05 15:47:10", 90, True),
+    ("jenkins", n("jenkins"), LE["YR1"], "2026-10-12 21:03:58", 90, False),
+    ("jira", n("jira"), LE["YR2"], "2026-10-27 06:15:02", 90, False),
+    ("dev", n("dev") + ["*.dev." + D], LE["YR1"], "2026-11-20 10:31:44", 90, True),
+    ("portal", n("portal", "api"), LE["YR2"], "2026-11-30 08:02:19", 90, False),
+    ("staging", n("staging"), LE["YR1"], "2026-12-04 15:47:31", 90, True),
+    ("jenkins", n("jenkins"), LE["YR2"], "2026-12-11 21:04:12", 90, False),
 ]
 
 rows, next_id = [], 1347000000

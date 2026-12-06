@@ -2,8 +2,8 @@
  "_comment": "Fictional Certificate Transparency entries for the Brightwell Lab. None of these certificates exists.",
  "entries": [
   {
-   "issuer_ca_id": 295814,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R13",
+   "issuer_ca_id": 415097,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
    "common_name": "jenkins.brightwell-logistics.co.uk",
    "name_value": "jenkins.brightwell-logistics.co.uk",
    "id": 12682682282,
@@ -14,8 +14,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "staging.brightwell-logistics.co.uk",
    "name_value": "staging.brightwell-logistics.co.uk",
    "id": 12655325884,
@@ -26,8 +26,8 @@
    "precert": false
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "staging.brightwell-logistics.co.uk",
    "name_value": "staging.brightwell-logistics.co.uk",
    "id": 12654601157,
@@ -38,8 +38,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295814,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R13",
+   "issuer_ca_id": 415097,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
    "common_name": "portal.brightwell-logistics.co.uk",
    "name_value": "api.brightwell-logistics.co.uk\nportal.brightwell-logistics.co.uk",
    "id": 12637784165,
@@ -50,8 +50,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "dev.brightwell-logistics.co.uk",
    "name_value": "*.dev.brightwell-logistics.co.uk\ndev.brightwell-logistics.co.uk",
    "id": 12599534238,
@@ -62,8 +62,8 @@
    "precert": false
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "dev.brightwell-logistics.co.uk",
    "name_value": "*.dev.brightwell-logistics.co.uk\ndev.brightwell-logistics.co.uk",
    "id": 12599325768,
@@ -74,8 +74,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295814,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R13",
+   "issuer_ca_id": 415097,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
    "common_name": "jira.brightwell-logistics.co.uk",
    "name_value": "jira.brightwell-logistics.co.uk",
    "id": 12505302336,
@@ -86,8 +86,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "jenkins.brightwell-logistics.co.uk",
    "name_value": "jenkins.brightwell-logistics.co.uk",
    "id": 12449388462,
@@ -98,8 +98,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295814,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R13",
+   "issuer_ca_id": 415097,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
    "common_name": "staging.brightwell-logistics.co.uk",
    "name_value": "staging.brightwell-logistics.co.uk",
    "id": 12421768948,
@@ -110,8 +110,8 @@
    "precert": false
   },
   {
-   "issuer_ca_id": 295814,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R13",
+   "issuer_ca_id": 415097,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
    "common_name": "staging.brightwell-logistics.co.uk",
    "name_value": "staging.brightwell-logistics.co.uk",
    "id": 12421320024,
@@ -122,8 +122,8 @@
    "precert": true
   },
   {
-   "issuer_ca_id": 295819,
-   "issuer_name": "C=US, O=Let's Encrypt, CN=R12",
+   "issuer_ca_id": 415093,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
    "common_name": "jira.brightwell-logistics.co.uk",
    "name_value": "jira.brightwell-logistics.co.uk",
    "id": 12272035835,
