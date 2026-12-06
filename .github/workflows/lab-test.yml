@@ -80,7 +80,7 @@ jobs:
       - name: Screenshot the lab's crt.sh results page
         run: |
           google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
-            --host-resolver-rules="MAP crt.sh 192.0.2.80" --window-size=1200,820 \
+            --host-resolver-rules="MAP crt.sh 192.0.2.80" --window-size=1320,700 \
             --screenshot=/tmp/fig5-1.png 'https://crt.sh/?q=%25.brightwell-logistics.co.uk'
           echo "@@PNG fig5-1"; base64 -w0 /tmp/fig5-1.png; echo
       - name: Show lab log and listening sockets
@@ -94,10 +94,10 @@ jobs:
       - name: Screenshot the real crt.sh results page (lab stopped)
         continue-on-error: true
         run: |
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4 5 6 7 8; do
             timeout 120 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=60000 \
-              --window-size=1200,820 --screenshot=/tmp/fig5-r4.png 'https://crt.sh/?q=%25.brightwell-logistics.co.uk' && \
+              --window-size=1320,700 --screenshot=/tmp/fig5-r4.png 'https://crt.sh/?q=%25.brightwell-logistics.co.uk' && \
               curl -s --max-time 60 'https://crt.sh/?q=%25.brightwell-logistics.co.uk' | grep -q 'Matching Identities' && break
-            sleep 30
+            sleep 45
           done
           echo "@@PNG fig5-r4"; base64 -w0 /tmp/fig5-r4.png; echo

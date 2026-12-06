@@ -391,7 +391,7 @@ CRT_STYLE = """body{font-family:Arial,Helvetica,sans-serif;font-size:13px;margin
 .top span{font-size:13px;font-weight:normal;margin-left:14px}
 .lab{background:#fff4d6;border-bottom:1px solid #e0b443;padding:6px 16px;font-size:12px}
 .wrap{padding:14px 16px}table{border-collapse:collapse}th,td{border:1px solid #cfd8dc;padding:4px 8px;vertical-align:top;text-align:left}
-th{background:#eceff1}.k{font-weight:bold;padding-right:12px}td.n{white-space:pre-line}a{color:#0645ad}"""
+th{background:#eceff1;white-space:nowrap}.k{font-weight:bold;padding-right:12px}td{white-space:nowrap}td.n{white-space:pre-line}td.i{white-space:normal}a{color:#0645ad}"""
 
 
 def crtsh(h):
@@ -424,7 +424,7 @@ def crtsh(h):
             for r in rows:
                 parts.append(f"<tr><td><a href='?id={r['id']}'>{r['id']}</a></td><td>{r['entry_timestamp'][:10]}</td>"
                              f"<td>{r['not_before'][:10]}</td><td>{r['not_after'][:10]}</td><td>{e(r['common_name'])}</td>"
-                             f"<td class='n'>{e(r['name_value'])}</td><td>{e(r['issuer_name'])}</td></tr>")
+                             f"<td class='n'>{e(r['name_value'])}</td><td class='i'>{e(r['issuer_name'])}</td></tr>")
             parts.append("</table>")
         else:
             parts.append("<p>Certificate not found</p>")
