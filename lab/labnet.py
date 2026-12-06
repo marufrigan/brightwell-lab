@@ -211,15 +211,15 @@ class RipeHandler(socketserver.StreamRequestHandler):
         i = 0
         while i < len(toks):
             t = toks[i]
-            if t == "-V":
-                i += 2; continue
+            if t in ("-V", "--charset", "-s", "--sources", "-t", "--template", "-v", "--verbose", "-q", "-g", "--client"):
+                i += 2; continue   # options that take a value the lab does not need
             if t == "-r":
                 recurse = False
-            elif t == "-B":
+            elif t in ("-B", "--no-filtering"):
                 filtered = False
-            elif t == "-T":
+            elif t in ("-T", "--select-types"):
                 types = toks[i + 1].split(","); i += 1
-            elif t == "-i":
+            elif t in ("-i", "--inverse"):
                 inverse = toks[i + 1].split(","); i += 1
             elif t.startswith("-"):
                 pass
