@@ -6,10 +6,12 @@ Runs, on lab-only addresses:
   * a DNS resolver/authoritative server for the lab zones (other names are forwarded upstream)
   * WHOIS stand-ins for whois.nic.uk (Nominet) and whois.ripe.net (RIPE)
   * an HTTPS server that stands in for rdap.nominet.uk, rdap.db.ripe.net and data.iana.org
+  * a crt.sh stand-in on the same HTTPS server, holding fictional Certificate Transparency entries
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
-import argparse, ipaddress, json, os, socketserver, ssl, sys, threading, time
+import argparse, html, ipaddress, json, os, re, socketserver, ssl, sys, threading, time
+from urllib.parse import parse_qs, urlsplit
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -325,6 +327,8 @@ class RdapHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         host = (self.headers.get("Host") or "").split(":")[0].lower()
         path = self.path.split("?")[0]
+        if host == "crt.sh":
+            return crtsh(self)
         with open(os.path.join(DATA, "rdap.json")) as f:
             rd = json.load(f)
         if host == "data.iana.org" and path == "/rdap/dns.json":
@@ -345,6 +349,92 @@ class RdapHandler(BaseHTTPRequestHandler):
                     best = net
             return self.send_json(200, best) if best else self.not_found()
         return self.not_found()
+
+
+# --------------------------------------------------------------------------- crt.sh stand-in
+CT_TODAY = datetime(2027, 1, 12, 9, 0, 0)
+CT_KEYS = ("issuer_ca_id", "issuer_name", "common_name", "name_value", "id",
+           "entry_timestamp", "not_before", "not_after", "serial_number", "result_count")
+
+
+def ct_search(q, exclude_expired=False, dedup=False):
+    """Search the lab CT entries the way crt.sh's identity search does: '%' is a wildcard,
+    matching is case-insensitive, and a plain name also matches its subdomains."""
+    with open(os.path.join(DATA, "ct.json")) as f:
+        entries = json.load(f)["entries"]
+    q = q.strip().lower()
+    if "%" in q:
+        rx = re.compile("^" + ".*".join(re.escape(p) for p in q.split("%")) + "$")
+        hit = lambda ident: bool(rx.match(ident))
+    else:
+        hit = lambda ident: ident == q or ident.endswith("." + q)
+    # The lab's crt.sh always behaves as if it is the book's Tuesday, 12 January 2027, so the
+    # "expired" filter gives the same answer as Chapter 5 whenever you run it.
+    stamp = (now() if os.environ.get("LAB_NOW") else CT_TODAY).strftime("%Y-%m-%dT%H:%M:%S")
+    out = []
+    for e in entries:
+        idents = {e["common_name"].lower(), *e["name_value"].lower().split("\n")}
+        matched = sorted(i for i in idents if hit(i))
+        if not matched:
+            continue
+        if exclude_expired and e["not_after"] < stamp:
+            continue
+        out.append(dict(e, name_value="\n".join(matched), result_count=len(matched)))
+    if dedup:
+        precert_serials = {e["serial_number"] for e in out if e["precert"]}
+        out = [e for e in out if e["precert"] or e["serial_number"] not in precert_serials]
+    return out
+
+
+CRT_STYLE = """body{font-family:Arial,Helvetica,sans-serif;font-size:13px;margin:0;color:#000}
+.top{background:#00b373;color:#fff;padding:10px 16px;font-size:22px;font-weight:bold}
+.top span{font-size:13px;font-weight:normal;margin-left:14px}
+.lab{background:#fff4d6;border-bottom:1px solid #e0b443;padding:6px 16px;font-size:12px}
+.wrap{padding:14px 16px}table{border-collapse:collapse}th,td{border:1px solid #cfd8dc;padding:4px 8px;vertical-align:top;text-align:left}
+th{background:#eceff1}.k{font-weight:bold;padding-right:12px}td.n{white-space:pre-line}a{color:#0645ad}"""
+
+
+def crtsh(h):
+    qs = parse_qs(urlsplit(h.path).query)
+    q = (qs.get("q") or qs.get("identity") or [""])[0]
+    out_fmt = (qs.get("output") or [""])[0].lower()
+    rows = ct_search(q, (qs.get("exclude") or [""])[0] == "expired",
+                     (qs.get("deduplicate") or [""])[0].upper() == "Y") if q else []
+    if out_fmt == "json":
+        body = json.dumps([{k: r[k] for k in CT_KEYS} for r in rows], separators=(",", ":")).encode()
+        h.send_response(200)
+        h.send_header("Content-Type", "application/json")
+        h.send_header("Content-Length", str(len(body)))
+        h.end_headers()
+        h.wfile.write(body)
+        return
+    e = html.escape
+    parts = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>crt.sh | {e(q) or 'Certificate Search'}</title>"
+             f"<style>{CRT_STYLE}</style></head><body>",
+             "<div class='top'>crt.sh<span>Certificate Search</span></div>",
+             "<div class='lab'>Brightwell Lab copy of crt.sh. It holds fictional certificates for the lab only.</div><div class='wrap'>"]
+    if not q:
+        parts.append("<form><input name='q' size='40'> <input type='submit' value='Search'></form>")
+    else:
+        parts.append(f"<table><tr><td class='k'>Criteria</td><td>Type: Identity&nbsp;&nbsp;&nbsp;Match: ILIKE&nbsp;&nbsp;&nbsp;"
+                     f"Search: '{e(q.upper())}'</td></tr></table><p><b>Certificates</b></p>")
+        if rows:
+            parts.append("<table><tr><th>crt.sh ID</th><th>Logged At</th><th>Not Before</th><th>Not After</th>"
+                         "<th>Common Name</th><th>Matching Identities</th><th>Issuer Name</th></tr>")
+            for r in rows:
+                parts.append(f"<tr><td><a href='?id={r['id']}'>{r['id']}</a></td><td>{r['entry_timestamp'][:10]}</td>"
+                             f"<td>{r['not_before'][:10]}</td><td>{r['not_after'][:10]}</td><td>{e(r['common_name'])}</td>"
+                             f"<td class='n'>{e(r['name_value'])}</td><td>{e(r['issuer_name'])}</td></tr>")
+            parts.append("</table>")
+        else:
+            parts.append("<p>Certificate not found</p>")
+    parts.append("</div></body></html>")
+    body = "".join(parts).encode()
+    h.send_response(200)
+    h.send_header("Content-Type", "text/html; charset=utf-8")
+    h.send_header("Content-Length", str(len(body)))
+    h.end_headers()
+    h.wfile.write(body)
 
 
 # --------------------------------------------------------------------------- main

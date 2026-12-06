@@ -58,10 +58,14 @@ make_certs() {
     openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Brightwell Lab Root CA" \
       -keyout "$d/ca.key" -out "$d/ca.crt" >/dev/null 2>&1
   fi
+  # Re-issue the server certificate if it predates a stand-in (crt.sh was added for Chapter 5).
+  if [ -f "$d/server.crt" ] && ! openssl x509 -in "$d/server.crt" -noout -text 2>/dev/null | grep -q 'DNS:crt.sh'; then
+    rm -f "$d/server.crt" "$d/server.key" "$d/server.csr"
+  fi
   if [ ! -f "$d/server.crt" ]; then
     openssl req -newkey rsa:2048 -nodes -subj "/CN=rdap.nominet.uk" \
       -keyout "$d/server.key" -out "$d/server.csr" >/dev/null 2>&1
-    printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org\n' > "$d/san.ext"
+    printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org,DNS:crt.sh\n' > "$d/san.ext"
     openssl x509 -req -in "$d/server.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
       -days 825 -extfile "$d/san.ext" -out "$d/server.crt" >/dev/null 2>&1
   fi
@@ -142,6 +146,7 @@ start() {
   running && grep -q "labnet ready" "$STATE/labnet.log" || fail "The lab services did not start. See $STATE/labnet.log"
   say "WHOIS stand-ins: whois.nic.uk, whois.ripe.net"
   say "RDAP stand-ins: rdap.nominet.uk, rdap.db.ripe.net, data.iana.org"
+  say "Certificate search stand-in: crt.sh"
   say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
 }
 

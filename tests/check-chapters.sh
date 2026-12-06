@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every command from Chapters 2 and 3 against a running lab and checks the key
+# Runs the key commands from Chapters 2 to 5 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
 
@@ -51,6 +51,16 @@ check "ns2 refuses AXFR"            "Transfer failed"              'dig axfr @ns
 check "ns1 allows AXFR"             "fs01.brightwell-logistics.co.uk" 'dig axfr @ns1.pennine-cloud.example brightwell-logistics.co.uk'
 check "reverse lookup"              "web-lds1-24.pennine-cloud.example" 'host 203.0.113.24'
 check "reverse sweep finds relay"   "mail-relay-old"               'for i in $(seq 0 31); do host 198.51.100.$i; done | grep pointer'
+
+echo; echo "== Chapter 5"
+Q='https://crt.sh/?q=%25.brightwell-logistics.co.uk'
+check "crt.sh JSON saved"           "20"                           "curl -s \"$Q&output=json\" -o subdomains/ct.json && jq length subdomains/ct.json"
+check "CT finds jenkins"            "jenkins.brightwell-logistics.co.uk" "jq -r '.[].name_value' subdomains/ct.json | sort -u"
+check "names only in CT"            "webmail.brightwell-logistics.co.uk" "dig axfr @ns1.pennine-cloud.example brightwell-logistics.co.uk > dns/axfr-ns1.txt; jq -r '.[].name_value' subdomains/ct.json | sed 's/^\\*\\.//' | sort -u > subdomains/ct-names.txt; awk '\$4 == \"A\" || \$4 == \"CNAME\" {print \$1}' dns/axfr-ns1.txt | sed 's/\\.\$//' | sort -u > subdomains/dns-names.txt; comm -13 subdomains/dns-names.txt subdomains/ct-names.txt"
+check "jenkins is not in public DNS" "NXDOMAIN"                    'host jenkins.brightwell-logistics.co.uk'
+check "oldest certificate"          "2019-03-14"                   "jq -r '.[] | [.not_before[:10], .not_after[:10], .common_name] | @tsv' subdomains/ct.json | sort -u"
+check "current certificates only"   "7"                            "curl -s \"$Q&output=json&exclude=expired&deduplicate=Y\" | jq length"
+check "HTML results page"           "Matching Identities"          "curl -s \"$Q\""
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

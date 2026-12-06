@@ -19,7 +19,7 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | DNS resolver | 192.0.2.53 | Your normal DNS. Lab names are answered locally; everything else is forwarded to your usual resolver. |
 | WHOIS | 192.0.2.43:43 | `whois.nic.uk` (Nominet) |
 | WHOIS | 192.0.2.44:43 | `whois.ripe.net` (RIPE Database) |
-| HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org` |
+| HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org`, `crt.sh` |
 
 ## Requirements
 
@@ -51,6 +51,9 @@ sudo ./lab.sh stop      # remove everything and restore your settings
 Stop the lab before you do any real work. While it runs, the names above resolve to the lab,
 not to the real services.
 
+The lab's copy of `crt.sh` always behaves as if the date is 12 January 2027, the day Chapter 5
+takes place, so its "exclude expired" option gives the same answer as the book whenever you run it.
+
 ## Tested on Kali
 
 Every push, and every Monday, GitHub Actions starts the lab inside a fresh `kalilinux/kali-rolling`
@@ -75,6 +78,7 @@ copy rather than type. Read the book alongside them: the point is to understand 
 - `lab/data/nominet.json` - .uk WHOIS records
 - `lab/data/ripe.db` - RIPE Database objects in RPSL format
 - `lab/data/rdap.json` - RDAP responses and the trimmed IANA bootstrap file
+- `lab/data/ct.json` - Certificate Transparency entries served by the lab's crt.sh (made by `make_ct.py`)
 
 All of it is fictional. It does not describe any real organisation or network.
 
