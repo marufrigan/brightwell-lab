@@ -204,6 +204,7 @@ RIPE_TAIL = "% This query was served by the Brightwell Lab RIPE stand-in (labnet
 class RipeHandler(socketserver.StreamRequestHandler):
     def handle(self):
         q = self.rfile.readline(1024).decode(errors="ignore").strip()
+        print(f"ripe query: {q!r}", file=sys.stderr, flush=True)
         objs = load_rpsl(os.path.join(DATA, "ripe.db"))
         toks = q.split()
         recurse, filtered, types, inverse, key = True, True, None, None, []

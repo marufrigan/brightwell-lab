@@ -32,6 +32,9 @@ jobs:
         run: ./lab.sh start && ./lab.sh status
       - name: Run every Chapter 2 and 3 command
         run: tests/check-chapters.sh
+      - name: Show lab log
+        if: always()
+        run: cat /var/lib/brightwell-lab/labnet.log
       - name: Stop the lab and check the machine is restored
         if: always()
         run: |
