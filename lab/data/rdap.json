@@ -1,0 +1,422 @@
+{
+  "bootstrap_dns": {
+    "description": "RDAP bootstrap file for Domain Name System registrations (Brightwell Lab copy, trimmed)",
+    "publication": "2027-01-05T19:00:01Z",
+    "services": [
+      [
+        [
+          "com"
+        ],
+        [
+          "https://rdap.verisign.com/com/v1/"
+        ]
+      ],
+      [
+        [
+          "net"
+        ],
+        [
+          "https://rdap.verisign.com/net/v1/"
+        ]
+      ],
+      [
+        [
+          "uk"
+        ],
+        [
+          "https://rdap.nominet.uk/uk/"
+        ]
+      ]
+    ],
+    "version": "1.0"
+  },
+  "domains": {
+    "brightwell-logistics.co.uk": {
+      "rdapConformance": [
+        "rdap_level_0"
+      ],
+      "objectClassName": "domain",
+      "ldhName": "brightwell-logistics.co.uk",
+      "links": [
+        {
+          "value": "https://rdap.nominet.uk/uk/domain/brightwell-logistics.co.uk",
+          "rel": "self",
+          "href": "https://rdap.nominet.uk/uk/domain/brightwell-logistics.co.uk",
+          "type": "application/rdap+json"
+        }
+      ],
+      "status": [
+        "active"
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2011-03-14T10:22:37Z"
+        },
+        {
+          "eventAction": "expiration",
+          "eventDate": "2027-03-14T10:22:37Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2026-02-02T15:04:11Z"
+        },
+        {
+          "eventAction": "last update of RDAP database",
+          "eventDate": "2027-01-11T09:00:00Z"
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "PENNINECLOUD",
+          "roles": [
+            "registrar"
+          ],
+          "vcardArray": [
+            "vcard",
+            [
+              [
+                "version",
+                {},
+                "text",
+                "4.0"
+              ],
+              [
+                "fn",
+                {},
+                "text",
+                "Pennine Cloud Hosting Ltd"
+              ],
+              [
+                "url",
+                {},
+                "uri",
+                "https://www.pennine-cloud.example"
+              ]
+            ]
+          ],
+          "entities": [
+            {
+              "objectClassName": "entity",
+              "roles": [
+                "abuse"
+              ],
+              "vcardArray": [
+                "vcard",
+                [
+                  [
+                    "version",
+                    {},
+                    "text",
+                    "4.0"
+                  ],
+                  [
+                    "fn",
+                    {},
+                    "text",
+                    "Abuse team"
+                  ],
+                  [
+                    "email",
+                    {},
+                    "text",
+                    "abuse@pennine-cloud.example"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "roles": [
+            "registrant"
+          ],
+          "remarks": [
+            {
+              "title": "Redacted",
+              "description": [
+                "Registrant details are not published."
+              ]
+            }
+          ]
+        }
+      ],
+      "nameservers": [
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "ns1.pennine-cloud.example"
+        },
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "ns2.pennine-cloud.example"
+        }
+      ],
+      "secureDNS": {
+        "delegationSigned": false
+      },
+      "port43": "whois.nic.uk",
+      "notices": [
+        {
+          "title": "Lab data",
+          "description": [
+            "Brightwell Lab stand-in. Nothing here describes a real network."
+          ]
+        }
+      ]
+    }
+  },
+  "ip_networks": [
+    {
+      "rdapConformance": [
+        "rdap_level_0"
+      ],
+      "objectClassName": "ip network",
+      "handle": "198.51.100.0 - 198.51.100.31",
+      "startAddress": "198.51.100.0",
+      "endAddress": "198.51.100.31",
+      "ipVersion": "v4",
+      "name": "BRIGHTWELL-LEEDS-HQ",
+      "type": "ASSIGNED PA",
+      "country": "GB",
+      "parentHandle": "198.51.100.0 - 198.51.100.255",
+      "status": [
+        "active"
+      ],
+      "remarks": [
+        {
+          "description": [
+            "Brightwell Logistics Ltd - Head office, Leeds"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "BLA3-RIPE",
+          "roles": [
+            "administrative"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "NLN12-RIPE",
+          "roles": [
+            "technical"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "BRIGHTWELL-MNT",
+          "roles": [
+            "registrant"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2016-09-27T13:02:19Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2025-04-03T15:47:30Z"
+        }
+      ],
+      "port43": "whois.ripe.net",
+      "notices": [
+        {
+          "title": "Lab data",
+          "description": [
+            "Brightwell Lab stand-in. Nothing here describes a real network."
+          ]
+        }
+      ]
+    },
+    {
+      "rdapConformance": [
+        "rdap_level_0"
+      ],
+      "objectClassName": "ip network",
+      "handle": "198.51.100.64 - 198.51.100.79",
+      "startAddress": "198.51.100.64",
+      "endAddress": "198.51.100.79",
+      "ipVersion": "v4",
+      "name": "BRIGHTWELL-WKF-DR",
+      "type": "ASSIGNED PA",
+      "country": "GB",
+      "parentHandle": "198.51.100.0 - 198.51.100.255",
+      "status": [
+        "active"
+      ],
+      "remarks": [
+        {
+          "description": [
+            "Brightwell Logistics Ltd - Wakefield standby site"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "BLA3-RIPE",
+          "roles": [
+            "administrative"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "NLN12-RIPE",
+          "roles": [
+            "technical"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "BRIGHTWELL-MNT",
+          "roles": [
+            "registrant"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2025-10-14T09:31:52Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2025-10-14T09:31:52Z"
+        }
+      ],
+      "port43": "whois.ripe.net",
+      "notices": [
+        {
+          "title": "Lab data",
+          "description": [
+            "Brightwell Lab stand-in. Nothing here describes a real network."
+          ]
+        }
+      ]
+    },
+    {
+      "rdapConformance": [
+        "rdap_level_0"
+      ],
+      "objectClassName": "ip network",
+      "handle": "198.51.100.0 - 198.51.100.255",
+      "startAddress": "198.51.100.0",
+      "endAddress": "198.51.100.255",
+      "ipVersion": "v4",
+      "name": "NORTHLINK-LEEDS-NET",
+      "type": "ALLOCATED PA",
+      "country": "GB",
+      "parentHandle": "0.0.0.0 - 255.255.255.255",
+      "status": [
+        "active"
+      ],
+      "remarks": [
+        {
+          "description": [
+            "Northlink Ltd - Leeds customer assignments"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "NLN12-RIPE",
+          "roles": [
+            "administrative"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "NLN12-RIPE",
+          "roles": [
+            "technical"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2014-02-11T08:15:00Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2024-07-30T12:00:00Z"
+        }
+      ],
+      "port43": "whois.ripe.net",
+      "notices": [
+        {
+          "title": "Lab data",
+          "description": [
+            "Brightwell Lab stand-in. Nothing here describes a real network."
+          ]
+        }
+      ]
+    },
+    {
+      "rdapConformance": [
+        "rdap_level_0"
+      ],
+      "objectClassName": "ip network",
+      "handle": "203.0.113.0 - 203.0.113.255",
+      "startAddress": "203.0.113.0",
+      "endAddress": "203.0.113.255",
+      "ipVersion": "v4",
+      "name": "PENNINE-CLOUD-LDS1",
+      "type": "ASSIGNED PA",
+      "country": "GB",
+      "parentHandle": "0.0.0.0 - 255.255.255.255",
+      "status": [
+        "active"
+      ],
+      "remarks": [
+        {
+          "description": [
+            "Pennine Cloud Hosting Ltd - Leeds shared hosting"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "PCH7-RIPE",
+          "roles": [
+            "administrative"
+          ]
+        },
+        {
+          "objectClassName": "entity",
+          "handle": "PCH7-RIPE",
+          "roles": [
+            "technical"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2018-05-09T10:14:22Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2024-11-20T08:41:03Z"
+        }
+      ],
+      "port43": "whois.ripe.net",
+      "notices": [
+        {
+          "title": "Lab data",
+          "description": [
+            "Brightwell Lab stand-in. Nothing here describes a real network."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+# Brightwell Lab
+
+[![Lab test](https://github.com/marufrigan/brightwell-lab/actions/workflows/lab-test.yml/badge.svg)](https://github.com/marufrigan/brightwell-lab/actions/workflows/lab-test.yml)
+
+Companion lab for *Reconnaissance: A Practical Field Guide for Penetration Testers*
+(The Penetration Testing Field Series, Book 1) by Maruf Farhan and Rejwan Bin Sulaiman.
+
+The lab turns your Kali Linux machine into a small, private copy of the internet around
+**Brightwell Logistics Ltd**, the fictional company used as the target throughout the book.
+With it running, every command in the book gives you the same output as the figures.
+
+Nothing leaves your machine. All lab addresses come from the ranges reserved for
+documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of them is a real host.
+
+## What it runs
+
+| Service | Address | Stands in for |
+|---|---|---|
+| DNS resolver | 192.0.2.53 | Your normal DNS. Lab names are answered locally; everything else is forwarded to your usual resolver. |
+| WHOIS | 192.0.2.43:43 | `whois.nic.uk` (Nominet) |
+| WHOIS | 192.0.2.44:43 | `whois.ripe.net` (RIPE Database) |
+| HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org` |
+
+## Requirements
+
+Kali Linux 2026.3 or later (any recent Debian-based system should work) and:
+
+```bash
+sudo apt install -y whois dnsutils curl jq git python3-dnslib
+```
+
+## Use
+
+```bash
+git clone https://github.com/marufrigan/brightwell-lab.git ~/brightwell-lab
+cd ~/brightwell-lab
+sudo ./lab.sh start     # add lab addresses, certificate, resolver and services
+./lab.sh status         # check everything is up
+sudo ./lab.sh stop      # remove everything and restore your settings
+```
+
+`start` changes four things on your machine, and `stop` puts all four back:
+
+1. Adds the lab addresses to a dummy network interface called `brightwell`
+   (or to `lo` if dummy interfaces are not available).
+2. Creates a lab certificate authority in `/var/lib/brightwell-lab/certs` and trusts it,
+   so `curl` accepts the lab's HTTPS services.
+3. Points `/etc/resolv.conf` at the lab resolver (your original file is backed up).
+4. Adds a marked block to `/etc/whois.conf` so lab IP ranges go to the lab RIPE server.
+
+Stop the lab before you do any real work. While it runs, the names above resolve to the lab,
+not to the real services.
+
+## Tested on Kali
+
+Every push, and every Monday, GitHub Actions starts the lab inside a fresh `kalilinux/kali-rolling`
+container and on an Ubuntu virtual machine, runs every command from the book's chapters and checks
+the values the book explains. See `tests/check-chapters.sh` and the Actions tab.
+
+To run the same checks yourself:
+
+```bash
+sudo ./lab.sh start
+tests/check-chapters.sh
+```
+
+## Commands by chapter
+
+The `chapters/` folder holds every command from the book, one file per chapter, so you can
+copy rather than type. Read the book alongside them: the point is to understand each output.
+
+## Lab data
+
+- `lab/data/zone.json` - DNS records
+- `lab/data/nominet.json` - .uk WHOIS records
+- `lab/data/ripe.db` - RIPE Database objects in RPSL format
+- `lab/data/rdap.json` - RDAP responses and the trimmed IANA bootstrap file
+
+All of it is fictional. It does not describe any real organisation or network.
+
+## Licence
+
+MIT. See `LICENSE`.

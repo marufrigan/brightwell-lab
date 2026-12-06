@@ -1,0 +1,15 @@
+{
+  "brightwell-logistics.co.uk": {
+    "validation": "Nominet was able to match the registrant's name and address against a\n        3rd party data source on 14-Mar-2011",
+    "registrar": "Pennine Cloud Hosting Ltd [Tag = PENNINECLOUD]",
+    "registrar_url": "https://www.pennine-cloud.example",
+    "registered": "14-Mar-2011",
+    "expiry": "14-Mar-2027",
+    "updated": "02-Feb-2026",
+    "status": "Registered until expiry date.",
+    "nameservers": [
+      "ns1.pennine-cloud.example",
+      "ns2.pennine-cloud.example"
+    ]
+  }
+}

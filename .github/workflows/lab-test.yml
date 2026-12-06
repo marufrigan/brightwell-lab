@@ -1,0 +1,55 @@
+name: Lab test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # every Monday, to catch changes in Kali rolling
+
+jobs:
+  kali:
+    name: Kali Linux (kali-rolling)
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps
+      - uses: actions/checkout@v4
+      - name: Show versions
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          whois --version | head -1
+          curl --version | head -1
+          jq --version
+          python3 --version
+      - name: Start the lab
+        run: ./lab.sh start && ./lab.sh status
+      - name: Run every Chapter 2 and 3 command
+        run: tests/check-chapters.sh
+      - name: Stop the lab and check the machine is restored
+        if: always()
+        run: |
+          ./lab.sh stop
+          cat /etc/resolv.conf
+          ! grep -q brightwell-lab /etc/whois.conf
+
+  ubuntu:
+    name: Ubuntu virtual machine (sudo, dummy interface)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install -y whois dnsutils curl jq python3-dnslib
+      - name: Start the lab
+        run: sudo ./lab.sh start && ./lab.sh status
+      - name: Run every Chapter 2 and 3 command
+        run: tests/check-chapters.sh
+      - name: Stop the lab
+        if: always()
+        run: sudo ./lab.sh stop && ls -l /etc/resolv.conf

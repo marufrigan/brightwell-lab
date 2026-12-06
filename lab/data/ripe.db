@@ -1,0 +1,126 @@
+# Brightwell Lab copy of the RIPE Database. Lab data only.
+
+inetnum:        203.0.113.0 - 203.0.113.255
+netname:        PENNINE-CLOUD-LDS1
+descr:          Pennine Cloud Hosting Ltd - Leeds shared hosting
+country:        GB
+admin-c:        PCH7-RIPE
+tech-c:         PCH7-RIPE
+status:         ASSIGNED PA
+mnt-by:         PENNINE-MNT
+created:        2018-05-09T10:14:22Z
+last-modified:  2024-11-20T08:41:03Z
+source:         RIPE
+x-abuse:        abuse@pennine-cloud.example
+
+route:          203.0.113.0/24
+descr:          Pennine Cloud Hosting Ltd
+origin:         AS64500
+mnt-by:         PENNINE-MNT
+created:        2018-05-09T10:20:51Z
+last-modified:  2018-05-09T10:20:51Z
+source:         RIPE
+
+inetnum:        198.51.100.0 - 198.51.100.255
+netname:        NORTHLINK-LEEDS-NET
+descr:          Northlink Ltd - Leeds customer assignments
+country:        GB
+admin-c:        NLN12-RIPE
+tech-c:         NLN12-RIPE
+status:         ALLOCATED PA
+mnt-by:         NORTHLINK-MNT
+created:        2014-02-11T08:15:00Z
+last-modified:  2024-07-30T12:00:00Z
+source:         RIPE
+x-abuse:        abuse@northlink.example
+
+inetnum:        198.51.100.0 - 198.51.100.31
+netname:        BRIGHTWELL-LEEDS-HQ
+descr:          Brightwell Logistics Ltd - Head office, Leeds
+country:        GB
+admin-c:        BLA3-RIPE
+tech-c:         NLN12-RIPE
+status:         ASSIGNED PA
+mnt-by:         NORTHLINK-MNT
+mnt-by:         BRIGHTWELL-MNT
+created:        2016-09-27T13:02:19Z
+last-modified:  2025-04-03T15:47:30Z
+source:         RIPE
+x-abuse:        abuse@northlink.example
+
+inetnum:        198.51.100.64 - 198.51.100.79
+netname:        BRIGHTWELL-WKF-DR
+descr:          Brightwell Logistics Ltd - Wakefield standby site
+country:        GB
+admin-c:        BLA3-RIPE
+tech-c:         NLN12-RIPE
+status:         ASSIGNED PA
+mnt-by:         NORTHLINK-MNT
+mnt-by:         BRIGHTWELL-MNT
+created:        2025-10-14T09:31:52Z
+last-modified:  2025-10-14T09:31:52Z
+source:         RIPE
+x-abuse:        abuse@northlink.example
+
+route:          198.51.100.0/24
+descr:          Northlink Ltd
+origin:         AS64510
+mnt-by:         NORTHLINK-MNT
+created:        2014-02-11T08:20:00Z
+last-modified:  2014-02-11T08:20:00Z
+source:         RIPE
+
+aut-num:        AS64500
+as-name:        PENNINE-CLOUD
+descr:          Pennine Cloud Hosting Ltd
+admin-c:        PCH7-RIPE
+tech-c:         PCH7-RIPE
+status:         ASSIGNED
+mnt-by:         PENNINE-MNT
+created:        2018-04-30T14:02:10Z
+last-modified:  2023-06-12T09:30:44Z
+source:         RIPE
+
+aut-num:        AS64510
+as-name:        NORTHLINK
+descr:          Northlink Ltd
+admin-c:        NLN12-RIPE
+tech-c:         NLN12-RIPE
+status:         ASSIGNED
+mnt-by:         NORTHLINK-MNT
+created:        2014-01-20T10:00:00Z
+last-modified:  2022-03-01T11:11:11Z
+source:         RIPE
+
+role:           Brightwell Logistics IT
+address:        Brightwell Logistics Ltd
+address:        Leeds
+address:        United Kingdom
+e-mail:         it@brightwell-logistics.co.uk
+nic-hdl:        BLA3-RIPE
+mnt-by:         BRIGHTWELL-MNT
+created:        2016-09-27T12:55:03Z
+last-modified:  2025-04-03T15:45:12Z
+source:         RIPE
+
+role:           Northlink Network Operations
+address:        Northlink Ltd
+address:        Leeds
+address:        United Kingdom
+e-mail:         noc@northlink.example
+nic-hdl:        NLN12-RIPE
+mnt-by:         NORTHLINK-MNT
+created:        2014-01-20T09:45:00Z
+last-modified:  2024-07-30T11:58:00Z
+source:         RIPE
+
+role:           Pennine Cloud NOC
+address:        Pennine Cloud Hosting Ltd
+address:        Leeds
+address:        United Kingdom
+e-mail:         noc@pennine-cloud.example
+nic-hdl:        PCH7-RIPE
+mnt-by:         PENNINE-MNT
+created:        2018-04-30T13:50:00Z
+last-modified:  2023-06-12T09:29:01Z
+source:         RIPE

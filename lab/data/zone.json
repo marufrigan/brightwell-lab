@@ -1,0 +1,187 @@
+{
+  "default_ttl": 3600,
+  "zones": [
+    "brightwell-logistics.co.uk",
+    "pennine-cloud.example",
+    "northlink.example",
+    "whois.nic.uk",
+    "whois.ripe.net",
+    "rdap.nominet.uk",
+    "rdap.db.ripe.net",
+    "data.iana.org"
+  ],
+  "records": {
+    "brightwell-logistics.co.uk": [
+      [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026111401 7200 3600 1209600 3600"
+      ],
+      [
+        "NS",
+        "ns1.pennine-cloud.example."
+      ],
+      [
+        "NS",
+        "ns2.pennine-cloud.example."
+      ],
+      [
+        "A",
+        "203.0.113.24"
+      ],
+      [
+        "MX",
+        "0 brightwelllogistics-co-uk.mail.protection.outlook.com."
+      ],
+      [
+        "TXT",
+        "v=spf1 include:spf.protection.outlook.com ~all"
+      ],
+      [
+        "TXT",
+        "MS=ms48215603"
+      ]
+    ],
+    "www.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "203.0.113.24"
+      ]
+    ],
+    "_dmarc.brightwell-logistics.co.uk": [
+      [
+        "TXT",
+        "v=DMARC1; p=none; rua=mailto:dmarc@brightwell-logistics.co.uk"
+      ]
+    ],
+    "autodiscover.brightwell-logistics.co.uk": [
+      [
+        "CNAME",
+        "autodiscover.outlook.com."
+      ]
+    ],
+    "vpn.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.10"
+      ]
+    ],
+    "portal.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.20"
+      ]
+    ],
+    "api.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.21"
+      ]
+    ],
+    "jira.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.22"
+      ]
+    ],
+    "old.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.30"
+      ]
+    ],
+    "dev.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.66"
+      ]
+    ],
+    "staging.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.67"
+      ]
+    ],
+    "pennine-cloud.example": [
+      [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026090101 7200 3600 1209600 3600"
+      ],
+      [
+        "NS",
+        "ns1.pennine-cloud.example."
+      ],
+      [
+        "NS",
+        "ns2.pennine-cloud.example."
+      ],
+      [
+        "A",
+        "203.0.113.10"
+      ]
+    ],
+    "ns1.pennine-cloud.example": [
+      [
+        "A",
+        "203.0.113.53"
+      ]
+    ],
+    "ns2.pennine-cloud.example": [
+      [
+        "A",
+        "203.0.113.54"
+      ]
+    ],
+    "www.pennine-cloud.example": [
+      [
+        "A",
+        "203.0.113.10"
+      ]
+    ],
+    "northlink.example": [
+      [
+        "SOA",
+        "ns1.northlink.example. noc.northlink.example. 2026050601 7200 3600 1209600 3600"
+      ],
+      [
+        "NS",
+        "ns1.northlink.example."
+      ]
+    ],
+    "ns1.northlink.example": [
+      [
+        "A",
+        "198.51.100.250"
+      ]
+    ],
+    "whois.nic.uk": [
+      [
+        "A",
+        "192.0.2.43"
+      ]
+    ],
+    "whois.ripe.net": [
+      [
+        "A",
+        "192.0.2.44"
+      ]
+    ],
+    "rdap.nominet.uk": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "rdap.db.ripe.net": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "data.iana.org": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ]
+  }
+}

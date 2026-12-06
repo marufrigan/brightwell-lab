@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Brightwell Lab - start, stop and check the lab "mini internet" on this Kali machine.
+# Usage: sudo ./lab.sh start | sudo ./lab.sh stop | ./lab.sh status
+set -euo pipefail
+
+LAB_DIR="$(cd "$(dirname "$0")" && pwd)"
+STATE=/var/lib/brightwell-lab
+IFACE=brightwell
+RESOLVER=192.0.2.53
+NOMINET=192.0.2.43
+RIPE=192.0.2.44
+HTTPS=192.0.2.80
+NS1=203.0.113.53
+NS2=203.0.113.54
+# Every lab address. All come from ranges reserved for documentation, so none is a real host.
+ADDRS=(192.0.2.53 192.0.2.43 192.0.2.44 192.0.2.80
+       203.0.113.10 203.0.113.24 203.0.113.53 203.0.113.54
+       198.51.100.10 198.51.100.20 198.51.100.21 198.51.100.22 198.51.100.30
+       198.51.100.66 198.51.100.67)
+CA_NAME=brightwell-lab-ca
+WHOIS_CONF=/etc/whois.conf
+
+say()  { printf '[+] %s\n' "$*"; }
+fail() { printf '[!] %s\n' "$*" >&2; exit 1; }
+need_root() { [ "$(id -u)" -eq 0 ] || fail "Run this with sudo: sudo ./lab.sh $1"; }
+
+check_deps() {
+  local missing=()
+  for c in python3 openssl ip update-ca-certificates; do command -v "$c" >/dev/null || missing+=("$c"); done
+  python3 -c 'import dnslib' 2>/dev/null || missing+=("python3-dnslib")
+  [ ${#missing[@]} -eq 0 ] || fail "Missing: ${missing[*]}. Install with: sudo apt install -y python3-dnslib"
+}
+
+add_addresses() {
+  if ip link add "$IFACE" type dummy 2>/dev/null; then
+    ip link set "$IFACE" up
+    echo "$IFACE" > "$STATE/iface"
+  else
+    echo lo > "$STATE/iface"        # fallback where dummy interfaces are not available
+  fi
+  local dev; dev=$(cat "$STATE/iface")
+  for a in "${ADDRS[@]}"; do ip addr add "$a/32" dev "$dev" 2>/dev/null || true; done
+}
+
+remove_addresses() {
+  local dev; dev=$(cat "$STATE/iface" 2>/dev/null || echo "$IFACE")
+  if [ "$dev" = "$IFACE" ]; then
+    ip link del "$IFACE" 2>/dev/null || true
+  else
+    for a in "${ADDRS[@]}"; do ip addr del "$a/32" dev lo 2>/dev/null || true; done
+  fi
+}
+
+make_certs() {
+  local d="$STATE/certs"
+  mkdir -p "$d"
+  if [ ! -f "$d/ca.crt" ]; then
+    openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Brightwell Lab Root CA" \
+      -keyout "$d/ca.key" -out "$d/ca.crt" >/dev/null 2>&1
+  fi
+  if [ ! -f "$d/server.crt" ]; then
+    openssl req -newkey rsa:2048 -nodes -subj "/CN=rdap.nominet.uk" \
+      -keyout "$d/server.key" -out "$d/server.csr" >/dev/null 2>&1
+    printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org\n' > "$d/san.ext"
+    openssl x509 -req -in "$d/server.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
+      -days 825 -extfile "$d/san.ext" -out "$d/server.crt" >/dev/null 2>&1
+  fi
+  cp "$d/ca.crt" "/usr/local/share/ca-certificates/$CA_NAME.crt"
+  update-ca-certificates >/dev/null 2>&1
+}
+
+remove_certs() {
+  rm -f "/usr/local/share/ca-certificates/$CA_NAME.crt"
+  update-ca-certificates --fresh >/dev/null 2>&1 || true
+}
+
+set_resolver() {
+  local up
+  up=$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf 2>/dev/null || true)
+  [ "$up" = "$RESOLVER" ] && up=$(cat "$STATE/upstream" 2>/dev/null || true)
+  echo "${up:-}" > "$STATE/upstream"
+  rm -f "$STATE/resolv.link" "$STATE/resolv.conf.bak"
+  if [ -L /etc/resolv.conf ]; then
+    readlink /etc/resolv.conf > "$STATE/resolv.link"
+    rm -f /etc/resolv.conf
+  else
+    cp /etc/resolv.conf "$STATE/resolv.conf.bak" 2>/dev/null || true
+  fi
+  # Write in place: inside containers /etc/resolv.conf is a mount point and cannot be replaced.
+  printf '# Written by the Brightwell Lab. Restored by ./lab.sh stop\nnameserver %s\n' "$RESOLVER" > /etc/resolv.conf
+}
+
+restore_resolver() {
+  if [ -f "$STATE/resolv.link" ]; then
+    rm -f /etc/resolv.conf
+    ln -s "$(cat "$STATE/resolv.link")" /etc/resolv.conf
+    rm -f "$STATE/resolv.link"
+  elif [ -f "$STATE/resolv.conf.bak" ]; then
+    cat "$STATE/resolv.conf.bak" > /etc/resolv.conf
+    rm -f "$STATE/resolv.conf.bak"
+  fi
+}
+
+set_whois_conf() {
+  touch "$WHOIS_CONF"
+  sed -i '/# BEGIN brightwell-lab/,/# END brightwell-lab/d' "$WHOIS_CONF"
+  cat >> "$WHOIS_CONF" <<'EOF'
+# BEGIN brightwell-lab
+# Send lab address ranges and AS numbers to the lab RIPE stand-in.
+^198\.51\.100\.[0-9]+$ whois.ripe.net
+^203\.0\.113\.[0-9]+$ whois.ripe.net
+^192\.0\.2\.[0-9]+$ whois.ripe.net
+^[Aa][Ss]64(49[6-9]|50[0-9]|51[01])$ whois.ripe.net
+# END brightwell-lab
+EOF
+}
+
+remove_whois_conf() {
+  [ -f "$WHOIS_CONF" ] && sed -i '/# BEGIN brightwell-lab/,/# END brightwell-lab/d' "$WHOIS_CONF" || true
+}
+
+running() { [ -f "$STATE/labnet.pid" ] && [ -d "/proc/$(cat "$STATE/labnet.pid")" ]; }
+
+start() {
+  need_root start; check_deps
+  running && { say "The lab is already running."; exit 0; }
+  mkdir -p "$STATE"
+  say "Brightwell Lab: starting"
+  add_addresses
+  say "Network: ${#ADDRS[@]} lab addresses added to interface '$(cat "$STATE/iface")'"
+  make_certs
+  say "Lab certificate authority installed"
+  set_resolver
+  say "DNS resolver: $RESOLVER (other names forwarded to ${up_disp:-$(cat "$STATE/upstream")})"
+  set_whois_conf
+  nohup python3 "$LAB_DIR/lab/labnet.py" --dns "$RESOLVER" "$NS1" "$NS2" \
+    --nominet "$NOMINET" --ripe "$RIPE" --https "$HTTPS" \
+    --cert "$STATE/certs/server.crt" --key "$STATE/certs/server.key" \
+    --upstream "$(cat "$STATE/upstream")" > "$STATE/labnet.log" 2>&1 &
+  echo $! > "$STATE/labnet.pid"
+  for _ in $(seq 1 20); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.3; done
+  running || fail "The lab services did not start. See $STATE/labnet.log"
+  say "WHOIS stand-ins: whois.nic.uk, whois.ripe.net"
+  say "RDAP stand-ins: rdap.nominet.uk, rdap.db.ripe.net, data.iana.org"
+  say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
+}
+
+stop() {
+  need_root stop
+  say "Brightwell Lab: stopping"
+  if running; then kill "$(cat "$STATE/labnet.pid")" 2>/dev/null || true; fi
+  rm -f "$STATE/labnet.pid"
+  restore_resolver; remove_whois_conf; remove_certs; remove_addresses
+  say "Resolver, WHOIS settings, certificate and lab addresses removed."
+}
+
+status() {
+  if running; then
+    printf 'Brightwell Lab is running (pid %s)\n' "$(cat "$STATE/labnet.pid")"
+    printf '  %-10s %s (%s addresses)\n' "Interface" "$(cat "$STATE/iface")" "${#ADDRS[@]}"
+    printf '  %-10s %s -> upstream %s\n' "Resolver" "$RESOLVER" "$(cat "$STATE/upstream")"
+    for s in "DNS:$RESOLVER:53" "WHOIS:$NOMINET:43" "WHOIS:$RIPE:43" "HTTPS:$HTTPS:443"; do
+      IFS=: read -r name ip port <<< "$s"
+      if (exec 3<>"/dev/tcp/$ip/$port") 2>/dev/null; then st=up; else st=DOWN; fi
+      printf '  %-10s %-16s %s\n' "$name" "$ip:$port" "$st"
+    done
+  else
+    echo "Brightwell Lab is not running. Start it with: sudo ./lab.sh start"
+  fi
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  status) status ;;
+  *) echo "Usage: sudo ./lab.sh start | sudo ./lab.sh stop | ./lab.sh status"; exit 1 ;;
+esac
