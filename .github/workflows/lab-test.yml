@@ -44,7 +44,7 @@ jobs:
           cp -r "$GITHUB_WORKSPACE" /home/kali/brightwell-lab && chown -R kali:kali /home/kali/brightwell-lab
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-figures.sh > figures/figures.txt
-          head -50 figures/figures.txt
+          echo '@@BEGIN-LAB-START'; cat figures/lab-start.txt; echo '@@BEGIN-FIGURES'; cat figures/figures.txt; echo '@@END-FIGURES'
       - uses: actions/upload-artifact@v4
         with:
           name: kali-figures
