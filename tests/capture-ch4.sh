@@ -35,4 +35,4 @@ fig fig4-8
 run "$WS" "for i in \$(seq 0 31); do host 198.51.100.\$i; done | grep pointer"
 
 fig fig4-9
-run "$WS" "dnsrecon -d brightwell-logistics.co.uk -a"
+run "$WS" "dnsrecon -d brightwell-logistics.co.uk -a | cut -c 33-"

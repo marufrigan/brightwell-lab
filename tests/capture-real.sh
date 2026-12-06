@@ -17,7 +17,7 @@ run "$WS" "jq -r '.nameservers[].ldhName' whois/real-domain.json"
 run "$WS" "jq -r '.redacted[] | .name.type // .name.description' whois/real-domain.json"
 
 fig fig3-r3
-run "$WS" "whois brightwell-logistics.co.uk | head -26"
+run "$WS" "whois brightwell-logistics.co.uk | head -24"
 
 fig fig4-r1
 run "$WS" "dig +short NS brightwell-logistics.co.uk"
