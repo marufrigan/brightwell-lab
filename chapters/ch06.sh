@@ -26,7 +26,7 @@ httpx -version
 subfinder -d brightwell-logistics.co.uk
 
 # 6.4 Step 2: where each name came from
-subfinder -d brightwell-logistics.co.uk -silent -cs
+subfinder -d brightwell-logistics.co.uk -silent -cs | sort
 
 # 6.5 Step 3: save the names and compare
 subfinder -d brightwell-logistics.co.uk -silent | sort -u > subdomains/subfinder.txt
@@ -57,8 +57,8 @@ for n in $(cat subdomains/all.txt); do host $n; done | grep 'has address 198.51.
 
 # 6.10 to 6.12 Steps 8 to 10: httpx (-r 192.0.2.53 is for the lab only)
 httpx -l subdomains/in-scope.txt -r 192.0.2.53
-httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -sc -title -o web/httpx.txt
-httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -server -td
+httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -sc -title -o web/httpx.txt | sort
+httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -server -td | sort
 
 # 6.13 Step 11: the old mail server
 httpx -u 198.51.100.25 -silent -sc -title

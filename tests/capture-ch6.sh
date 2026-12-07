@@ -36,7 +36,7 @@ run "$WS" "subfinder -d $D"
 
 # 6.5 Step 2: where each name came from
 fig fig6-4
-run "$WS" "subfinder -d $D -silent -cs"
+run "$WS" "subfinder -d $D -silent -cs | sort"
 
 # 6.6 Step 3: save the names and compare
 fig fig6-5
@@ -74,9 +74,9 @@ run "$WS" "for n in \$(cat subdomains/all.txt); do host \$n; done | grep 'has ad
 fig fig6-11
 run "$WS" "httpx -l subdomains/in-scope.txt -r 192.0.2.53"
 fig fig6-12
-run "$WS" "httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -sc -title -o web/httpx.txt"
+run "$WS" "httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -sc -title -o web/httpx.txt | sort"
 fig fig6-13
-run "$WS" "httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -server -td"
+run "$WS" "httpx -l subdomains/in-scope.txt -r 192.0.2.53 -silent -server -td | sort"
 
 # 6.12 Step 9: the old mail server
 fig fig6-14
