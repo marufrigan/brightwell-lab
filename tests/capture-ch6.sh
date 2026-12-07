@@ -48,7 +48,7 @@ run "$WS" "comm -23 subdomains/known.txt subdomains/subfinder.txt"
 
 # 6.7 Step 4: ask a passive DNS service yourself
 fig fig6-6
-run "$WS" "curl -s \"https://api.hackertarget.com/hostsearch/?q=$D\""
+run "$WS" "curl -s \"https://api.hackertarget.com/hostsearch/?q=$D\"; echo"
 run "$WS" "host 198.51.100.25"
 
 # 6.8 Step 5: test for a wildcard

@@ -36,7 +36,7 @@ comm -13 subdomains/known.txt subdomains/subfinder.txt
 comm -23 subdomains/known.txt subdomains/subfinder.txt
 
 # 6.6 Step 4: ask a passive DNS service yourself
-curl -s "https://api.hackertarget.com/hostsearch/?q=brightwell-logistics.co.uk"
+curl -s "https://api.hackertarget.com/hostsearch/?q=brightwell-logistics.co.uk"; echo
 host 198.51.100.25
 
 # 6.7 Step 5: test for a wildcard
