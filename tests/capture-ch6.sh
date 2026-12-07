@@ -7,7 +7,7 @@ export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin"
 fig() { printf '@@FIG %s\n' "$1"; }
 run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '@@END\n'; }
 D=brightwell-logistics.co.uk
-WL=/usr/share/dnsrecon/subdomains-top1mil-5000.txt
+WL=/usr/share/dnsrecon/dnsrecon/data/subdomains-top1mil-5000.txt
 
 # 6.2 Install the tools
 fig fig6-1
@@ -18,8 +18,17 @@ run "~" "go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest"
 fig fig6-2
 run "~" "ls ~/go/bin"
 run "~" "subfinder -version"
-run "~" "httpx -version"
 run "~" "amass -version"
+run "~" "httpx -version"
+run "~" "which -a httpx"
+
+# Kali's Python httpx comes first in PATH. Put ~/go/bin at the front.
+fig fig6-2b
+run "~" "echo 'export PATH=\"\$HOME/go/bin:\$PATH\"' >> ~/.zshrc"
+run "~" "source ~/.zshrc" "true"
+run "~" "which httpx" "PATH=\"\$HOME/go/bin:\$PATH\" which httpx"
+run "~" "httpx -version" "PATH=\"\$HOME/go/bin:\$PATH\" httpx -version"
+export PATH="$HOME/go/bin:$PATH"
 
 # 6.4 Step 1: a first run
 fig fig6-3

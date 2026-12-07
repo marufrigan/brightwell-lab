@@ -473,8 +473,9 @@ def crtsh(h):
 # --------------------------------------------------------------------------- passive DNS stand-ins
 # The services Subfinder asks by default when it has no API keys. Each answers in the same format
 # as the real service. HackerTarget and Anubis hold lab data; the others answer "nothing found".
-PASSIVE_HOSTS = ("api.hackertarget.com", "anubisdb.com", "crt.name", "recon.cloud",
-                 "scanmalware.com", "api.subdomain.center")
+PASSIVE_HOSTS = ("api.hackertarget.com", "anubisdb.com", "crt.name", "recon.cloud", "scanmalware.com",
+                 "api.subdomain.center", "certificatedetails.com", "api.driftnet.io", "leakix.net",
+                 "www.reconeer.com", "ctl.shodan.io", "api.sub.md")
 
 
 def passive(h, host):
@@ -492,8 +493,14 @@ def passive(h, host):
         body, ctype = ("\n".join(f"{n},{ip}" for n, ip in rows) if rows else "error check your search parameter"), "text/plain"
     elif host == "anubisdb.com" and u.path.startswith("/anubis/subdomains/"):
         body, ctype = json.dumps(lookup("anubis", u.path.rsplit("/", 1)[1])), "application/json"
-    elif host == "crt.name":
+    elif host in ("crt.name", "certificatedetails.com", "api.sub.md"):
         body, ctype = "", "text/plain"
+    elif host in ("leakix.net", "ctl.shodan.io"):
+        body, ctype = "[]", "application/json"
+    elif host == "www.reconeer.com":
+        body, ctype = json.dumps({"subdomains": []}), "application/json"
+    elif host == "api.driftnet.io":
+        body, ctype = json.dumps({"summary": {"other": 0, "values": {}}}), "application/json"
     elif host == "recon.cloud":
         body, ctype = json.dumps({"msg_type": "result", "request_id": "lab", "on_cache": True, "step": "finished",
                                   "cloud_assets_list": []}), "application/json"

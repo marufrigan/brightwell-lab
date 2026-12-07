@@ -92,8 +92,9 @@ jobs:
         run: |
           shot() {  # shot name url host ip
             google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
-              --host-resolver-rules="MAP $3 $4" --window-size=1100,620 --screenshot=/tmp/$1.png "$2"
-            echo "@@PNG $1"; base64 -w0 /tmp/$1.png; echo
+              --disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable --host-resolver-rules="MAP $3 $4" \
+              --window-size=1100,620 --screenshot=/tmp/$1.png "$2" 2>&1 | grep -v dbus || true
+            if [ -f /tmp/$1.png ]; then echo "@@PNG $1"; base64 -w0 /tmp/$1.png; echo; fi
           }
           shot fig6-s1 https://staging.brightwell-logistics.co.uk/ staging.brightwell-logistics.co.uk 198.51.100.67
           shot fig6-s2 https://dev.brightwell-logistics.co.uk/ dev.brightwell-logistics.co.uk 198.51.100.66

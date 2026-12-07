@@ -17,6 +17,12 @@
     "recon.cloud",
     "scanmalware.com",
     "api.subdomain.center",
+    "certificatedetails.com",
+    "api.driftnet.io",
+    "leakix.net",
+    "www.reconeer.com",
+    "ctl.shodan.io",
+    "api.sub.md",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -253,6 +259,42 @@
       ]
     ],
     "api.subdomain.center": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "certificatedetails.com": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "api.driftnet.io": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "leakix.net": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "www.reconeer.com": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "ctl.shodan.io": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "api.sub.md": [
       [
         "A",
         "192.0.2.80"

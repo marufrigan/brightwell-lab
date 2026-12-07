@@ -60,17 +60,17 @@ run "$WS" "jq -r '.[].name_value' subdomains/real-ct.json | sort -u"
 
 # Chapter 6. Subfinder and Amass only ask public sources; httpx sends one ordinary web request
 # to each name, the same as opening the page in a browser.
-export PATH="$PATH:$HOME/go/bin"
+export PATH="$HOME/go/bin:$PATH"
 D=brightwell-logistics.co.uk
 fig fig6-r1
 run "$WS" "subfinder -d $D -silent | sort -u | tee subdomains/real-subfinder.txt"
 fig fig6-r2
-run "$WS" "amass enum -d $D" "timeout 1800 amass enum -d $D"
+run "$WS" "amass enum -d $D -nf subdomains/real-subfinder.txt" "timeout 1800 amass enum -d $D -nf subdomains/real-subfinder.txt"
 run "$WS" "amass subs -names -d $D | sort -u | tee subdomains/real-amass.txt"
+run "$WS" "amass subs -show -ip -d $D"
 fig fig6-r3
 run "$WS" "sort -u subdomains/real-subfinder.txt subdomains/real-amass.txt | httpx -silent -sc -title -server"
 
 fig fig6-rprobe
-run "$WS" "amass subs -show -ip -d $D"
 run "$WS" "for n in \$(sort -u subdomains/real-subfinder.txt subdomains/real-amass.txt); do host \$n; done"
 run "$WS" "sort -u subdomains/real-subfinder.txt subdomains/real-amass.txt | httpx -silent -sc -title -td -ip -cname"
