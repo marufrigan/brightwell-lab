@@ -48,6 +48,8 @@ jobs:
             faketime '2027-01-11 13:40:00' bash /home/kali/brightwell-lab/tests/capture-ch4.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             faketime '2027-01-12 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch5.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch6.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -83,6 +85,18 @@ jobs:
             --host-resolver-rules="MAP crt.sh 192.0.2.80" --window-size=1320,700 \
             --screenshot=/tmp/fig5-1.png 'https://crt.sh/?q=%25.brightwell-logistics.co.uk'
           echo "@@PNG fig5-1"; base64 -w0 /tmp/fig5-1.png; echo
+      - name: Screenshot the lab's Brightwell web pages
+        run: |
+          shot() {  # shot name url host ip
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
+              --disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable --host-resolver-rules="MAP $3 $4" \
+              --window-size=1100,620 --screenshot=/tmp/$1.png "$2" 2>&1 | grep -v dbus || true
+            if [ -f /tmp/$1.png ]; then echo "@@PNG $1"; base64 -w0 /tmp/$1.png; echo; fi
+          }
+          shot fig6-s1 https://staging.brightwell-logistics.co.uk/ staging.brightwell-logistics.co.uk 198.51.100.67
+          shot fig6-s2 https://dev.brightwell-logistics.co.uk/ dev.brightwell-logistics.co.uk 198.51.100.66
+          shot fig6-s3 http://files.dev.brightwell-logistics.co.uk/ files.dev.brightwell-logistics.co.uk 198.51.100.70
+          shot fig6-s4 https://198.51.100.25/ 198.51.100.25 198.51.100.25
       - name: Show lab log and listening sockets
         if: always()
         run: |
@@ -101,3 +115,9 @@ jobs:
             sleep 45
           done
           echo "@@PNG fig5-r4"; base64 -w0 /tmp/fig5-r4.png; echo
+      - name: Screenshot the real training website (lab stopped)
+        continue-on-error: true
+        run: |
+          timeout 120 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=20000 \
+            --window-size=1100,620 --screenshot=/tmp/fig6-r4.png 'https://www.brightwell-logistics.co.uk/'
+          echo "@@PNG fig6-r4"; base64 -w0 /tmp/fig6-r4.png; echo

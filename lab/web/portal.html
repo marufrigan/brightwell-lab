@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brightwell Track - Customer Login</title>
+<style>
+.lab{background:#fff4d6;border-bottom:2px solid #e0b443;font:13px/1.5 Arial,Helvetica,sans-serif;color:#1a1d23;padding:7px 20px}
+body{margin:0;background:#f6f7f9;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1a1d23}
+header{background:#14213d;color:#fff;padding:16px 24px;font-weight:700;font-size:20px}header span{color:#5fd3a0}
+.box{max-width:380px;margin:56px auto;background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:28px}
+h1{font-size:21px;margin:0 0 6px}p{color:#5b6472;font-size:14px}label{display:block;font-size:13px;margin:12px 0 4px}
+input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #c3c9d2;border-radius:6px}
+button{margin-top:18px;width:100%;padding:10px;background:#1f8a5c;color:#fff;border:0;border-radius:6px;font-size:15px}
+footer{text-align:center;color:#8a93a0;font-size:12px}
+</style>
+</head>
+<body>
+<div class="lab"><strong>Brightwell Lab.</strong> A practice server for the book <em>Reconnaissance</em>. Fictional company, lab data only.</div>
+<header>Brightwell <span>Track</span></header>
+<div class="box">
+<h1>Customer login</h1>
+<p>Track your deliveries, book collections and download proof of delivery.</p>
+<form action="/login.php" method="post">
+<label for="email">Email address</label><input id="email" name="email" type="email">
+<label for="password">Password</label><input id="password" name="password" type="password">
+<button type="submit">Sign in</button>
+</form>
+<p><a href="/forgot.php">Forgotten your password?</a></p>
+</div>
+<footer>Brightwell Track 3.1.4 &middot; &copy; 2026 Brightwell Logistics Ltd</footer>
+</body>
+</html>

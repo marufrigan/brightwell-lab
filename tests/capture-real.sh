@@ -57,3 +57,16 @@ fig fig5-probe
 run "$WS" "jq '.[0]' subdomains/real-ct.json"
 run "$WS" "jq '.[0] | {issuer}' subdomains/real-certspotter.json"
 run "$WS" "jq -r '.[].name_value' subdomains/real-ct.json | sort -u"
+
+# Chapter 6. Subfinder and Amass only ask public sources. The training site asks visitors not to
+# probe it, so on the real domain the chapter stops at DNS lookups and a browser visit.
+export PATH="$HOME/go/bin:$PATH"
+D=brightwell-logistics.co.uk
+fig fig6-r1
+run "$WS" "subfinder -d $D -silent | sort -u | tee subdomains/real-subfinder.txt"
+fig fig6-r2
+run "$WS" "amass enum -d $D -nf subdomains/real-subfinder.txt" "timeout 1800 amass enum -d $D -nf subdomains/real-subfinder.txt"
+run "$WS" "amass subs -names -d $D | sort -u | tee subdomains/real-amass.txt"
+run "$WS" "amass subs -show -ip -d $D"
+fig fig6-r3
+run "$WS" "for n in \$(sort -u subdomains/real-subfinder.txt subdomains/real-amass.txt); do host \$n; done | grep -v IPv6"

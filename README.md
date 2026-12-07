@@ -19,7 +19,8 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | DNS resolver | 192.0.2.53 | Your normal DNS. Lab names are answered locally; everything else is forwarded to your usual resolver. |
 | WHOIS | 192.0.2.43:43 | `whois.nic.uk` (Nominet) |
 | WHOIS | 192.0.2.44:43 | `whois.ripe.net` (RIPE Database) |
-| HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org`, `crt.sh` |
+| HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org`, `crt.sh`, and the passive DNS services Subfinder asks by default (`api.hackertarget.com`, `anubisdb.com` and others) |
+| Web servers | 198.51.100.x, 203.0.113.24 | Brightwell's own websites: portal, Jira, VPN, dev, staging and more, each on its own address (`lab/data/web.json`) |
 
 ## Requirements
 
@@ -28,6 +29,8 @@ Kali Linux 2026.3 or later (any recent Debian-based system should work) and:
 ```bash
 sudo apt install -y whois dnsutils curl jq git python3-dnslib
 ```
+
+Chapter 6 also uses Subfinder, httpx and Amass, installed with Go as the chapter explains.
 
 ## Use
 
@@ -54,6 +57,10 @@ not to the real services.
 The lab's copy of `crt.sh` always behaves as if the date is 12 January 2027, the day Chapter 5
 takes place, so its "exclude expired" option gives the same answer as the book whenever you run it.
 
+In Chapter 6, httpx needs `-r 192.0.2.53` in the lab. httpx sends some of its DNS questions to
+its own list of public resolvers, which do not know the lab's names. Amass always uses public
+resolvers, so the book runs it only against the real domain.
+
 ## Tested on Kali
 
 Every push, and every Monday, GitHub Actions starts the lab inside a fresh `kalilinux/kali-rolling`
@@ -79,6 +86,8 @@ copy rather than type. Read the book alongside them: the point is to understand 
 - `lab/data/ripe.db` - RIPE Database objects in RPSL format
 - `lab/data/rdap.json` - RDAP responses and the trimmed IANA bootstrap file
 - `lab/data/ct.json` - Certificate Transparency entries served by the lab's crt.sh (made by `make_ct.py`)
+- `lab/data/passive.json` - passive DNS data served by the HackerTarget and Anubis stand-ins
+- `lab/data/web.json` and `lab/web/` - Brightwell's web servers and their pages
 
 All of it is fictional. It does not describe any real organisation or network.
 

@@ -7,6 +7,10 @@ Runs, on lab-only addresses:
   * WHOIS stand-ins for whois.nic.uk (Nominet) and whois.ripe.net (RIPE)
   * an HTTPS server that stands in for rdap.nominet.uk, rdap.db.ripe.net and data.iana.org
   * a crt.sh stand-in on the same HTTPS server, holding fictional Certificate Transparency entries
+  * stand-ins for the passive DNS services that Subfinder asks by default (HackerTarget, Anubis
+    and others), on the same HTTPS server
+  * Brightwell's own web servers (portal, Jira, VPN, dev, staging and more), each on its own
+    lab address, for the live-host checks in Chapter 6
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -42,6 +46,7 @@ class LabResolver(BaseResolver):
             self.records[DNSLabel(name)] = rrs
         self.upstream = upstream
         self.axfr_from = z.get("axfr_allowed_on", "203.0.113.53")
+        self.axfr_zone = DNSLabel(z.get("axfr_zone", "brightwell-logistics.co.uk"))
 
     def _zone_for(self, qname):
         best = None
@@ -80,13 +85,20 @@ class LabResolver(BaseResolver):
         reply = request.reply()
         reply.header.aa = 1
         server_ip = handler.server.server_address[0]
-        if zone is None or zone != request.q.qname or server_ip != self.axfr_from or handler.protocol != "tcp":
+        if (zone is None or zone != request.q.qname or zone != self.axfr_zone
+                or server_ip != self.axfr_from or handler.protocol != "tcp"):
             reply.header.rcode = RCODE.REFUSED
             return reply
         soa = [r for r in self.records.get(zone, []) if r[0].upper() == "SOA"]
         reply.add_answer(self._rr(zone, "SOA", soa[0][1], self.ttl))
         for name in sorted(self.records, key=lambda n: (len(n.label), str(n))):
             if not name.matchSuffix(zone):
+                continue
+            # Names inside a child zone (such as dev.brightwell-logistics.co.uk, which Pennine
+            # hosts as a zone of its own) are not part of this zone's transfer. The child zone's
+            # own name stays, because the main zone holds its A record.
+            owner = self._zone_for(name)
+            if owner != zone and owner != name:
                 continue
             for r in self.records[name]:
                 if r[0].upper() != "SOA":
@@ -109,6 +121,8 @@ class LabResolver(BaseResolver):
         for _ in range(8):  # follow CNAME chains inside the lab
             rrs = self.records.get(name)
             if rrs is None:
+                rrs = self._wildcard(name, zone)
+            if rrs is None:
                 break
             cname = [r for r in rrs if r[0].upper() == "CNAME"]
             if cname and qtype != "CNAME":
@@ -125,7 +139,8 @@ class LabResolver(BaseResolver):
                         reply.add_answer(rr)
             break
         if not reply.rr:
-            exists = name in self.records or any(k.matchSuffix(name) and k != name for k in self.records)
+            exists = (name in self.records or any(k.matchSuffix(name) and k != name for k in self.records)
+                      or self._wildcard(name, zone) is not None)
             if not exists:
                 reply.header.rcode = RCODE.NXDOMAIN
             soa = self.records.get(zone, [])
@@ -133,6 +148,20 @@ class LabResolver(BaseResolver):
                 if r[0].upper() == "SOA":
                     reply.add_auth(self._rr(zone, "SOA", r[1], self.ttl))
         return reply
+
+    def _wildcard(self, name, zone):
+        """Wildcard records (*.dev...). A name that does not exist, and has no names below it,
+        is answered from the wildcard at its closest existing parent, as a real name server does."""
+        def exists(n):
+            return n in self.records or any(k.matchSuffix(n) and k != n for k in self.records)
+        if zone is None or exists(name):
+            return None
+        parent = name
+        while len(parent.label) > len(zone.label):
+            parent = DNSLabel(parent.label[1:])
+            if exists(parent):
+                return self.records.get(DNSLabel("*." + str(parent)))
+        return None
 
     def _forward(self, request):
         if not self.upstream:
@@ -329,6 +358,8 @@ class RdapHandler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if host == "crt.sh":
             return crtsh(self)
+        if host in PASSIVE_HOSTS:
+            return passive(self, host)
         with open(os.path.join(DATA, "rdap.json")) as f:
             rd = json.load(f)
         if host == "data.iana.org" and path == "/rdap/dns.json":
@@ -439,6 +470,147 @@ def crtsh(h):
     h.wfile.write(body)
 
 
+# --------------------------------------------------------------------------- passive DNS stand-ins
+# The services Subfinder asks by default when it has no API keys. Each answers in the same format
+# as the real service. HackerTarget and Anubis hold lab data; the others answer "nothing found".
+PASSIVE_HOSTS = ("api.hackertarget.com", "anubisdb.com", "crt.name", "recon.cloud", "scanmalware.com",
+                 "api.subdomain.center", "certificatedetails.com", "api.driftnet.io", "leakix.net",
+                 "www.reconeer.com", "ctl.shodan.io", "api.sub.md")
+
+
+def passive(h, host):
+    with open(os.path.join(DATA, "passive.json")) as f:
+        data = json.load(f)
+    u = urlsplit(h.path)
+    qs = parse_qs(u.query)
+
+    def lookup(source, domain):
+        domain = (domain or "").lower().strip(".")
+        return data[source].get(domain, [])
+
+    if host == "api.hackertarget.com" and u.path.startswith("/hostsearch"):
+        rows = lookup("hackertarget", (qs.get("q") or [""])[0])
+        body, ctype = ("\n".join(f"{n},{ip}" for n, ip in rows) if rows else "error check your search parameter"), "text/plain"
+    elif host == "anubisdb.com" and u.path.startswith("/anubis/subdomains/"):
+        body, ctype = json.dumps(lookup("anubis", u.path.rsplit("/", 1)[1])), "application/json"
+    elif host in ("crt.name", "certificatedetails.com", "api.sub.md"):
+        body, ctype = "", "text/plain"
+    elif host in ("leakix.net", "ctl.shodan.io"):
+        body, ctype = "[]", "application/json"
+    elif host == "www.reconeer.com":
+        body, ctype = json.dumps({"subdomains": []}), "application/json"
+    elif host == "api.driftnet.io":
+        body, ctype = json.dumps({"summary": {"other": 0, "values": {}}}), "application/json"
+    elif host == "recon.cloud":
+        body, ctype = json.dumps({"msg_type": "result", "request_id": "lab", "on_cache": True, "step": "finished",
+                                  "cloud_assets_list": []}), "application/json"
+    elif host == "scanmalware.com":
+        body, ctype = json.dumps({"subdomains": [], "subdomains_truncated": False, "truncated": {}, "results": []}), "application/json"
+    elif host == "api.subdomain.center":
+        body, ctype = "[]", "application/json"
+    else:
+        return h.not_found()
+    raw = body.encode()
+    h.send_response(200)
+    h.send_header("Content-Type", ctype)
+    h.send_header("Content-Length", str(len(raw)))
+    h.end_headers()
+    h.wfile.write(raw)
+
+
+# --------------------------------------------------------------------------- Brightwell's web servers
+# One small web server per lab address, described in data/web.json. Each answers with the
+# status, headers and page that the real kind of server would send, so that httpx and a browser
+# see something realistic.
+WEB_DIR = os.path.join(HERE, "web")
+
+
+def load_sites():
+    with open(os.path.join(DATA, "web.json")) as f:
+        return {s["ip"]: s for s in json.load(f)["sites"]}
+
+
+def directory_listing(site):
+    rows = "".join(
+        f'<tr><td valign="top"><img src="/icons/{"folder" if n.endswith("/") else "compressed" if n.endswith("gz") else "text"}.gif" alt="[   ]"></td>'
+        f'<td><a href="{n}">{n}</a></td><td align="right">{d}  </td><td align="right">{sz}</td><td>&nbsp;</td></tr>\n'
+        for n, d, sz in site["listing"])
+    return ("<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<html>\n <head>\n  <title>Index of /</title>\n </head>\n <body>\n"
+            "<h1>Index of /</h1>\n  <table>\n   <tr><th valign=\"top\"><img src=\"/icons/blank.gif\" alt=\"[ICO]\"></th><th><a href=\"?C=N;O=D\">Name</a></th>"
+            "<th><a href=\"?C=M;O=A\">Last modified</a></th><th><a href=\"?C=S;O=A\">Size</a></th><th><a href=\"?C=D;O=A\">Description</a></th></tr>\n"
+            "   <tr><th colspan=\"5\"><hr></th></tr>\n" + rows +
+            "   <tr><th colspan=\"5\"><hr></th></tr>\n</table>\n"
+            f"<address>{site['server']} Server at {site['names'][0]} Port 80</address>\n</body></html>\n")
+
+
+class WebHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    sites = {}
+
+    def log_message(self, *a):
+        pass
+
+    def respond(self, code, body=b"", ctype="text/html; charset=utf-8", extra=None):
+        site = self.site
+        self.send_response_only(code)
+        self.send_header("Date", self.date_time_string())
+        if site.get("server"):
+            self.send_header("Server", site["server"])
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        if body or code != 304:
+            self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        self.site = site = self.sites[self.server.server_address[0]]
+        host = (self.headers.get("Host") or self.server.server_address[0]).split(":")[0].lower()
+        path = urlsplit(self.path).path
+        https = self.server.scheme == "https"
+        if not https and site.get("http") == "redirect":
+            return self.respond(301, ctype="text/html", extra={"Location": f"https://{host}{self.path}"})
+        for src, dest in site.get("redirects", {}).items():
+            if path == src:
+                return self.respond(302, ctype="text/html; charset=utf-8",
+                                    extra={"Location": ("https://" if https else "http://") + host + dest.replace("{host}", host)})
+        page_path = site.get("page_path", "/")
+        if path == page_path or (page_path == "/" and path in ("/", "/index.html")):
+            if site.get("listing"):
+                body = directory_listing(site).encode()
+            else:
+                with open(os.path.join(WEB_DIR, site["page"]), "rb") as f:
+                    body = f.read()
+            return self.respond(site.get("status", 200), body, site.get("content_type", "text/html; charset=utf-8"),
+                                site.get("headers"))
+        body = (b"<!DOCTYPE html><html><head><title>404 Not Found</title></head>"
+                b"<body><h1>Not Found</h1><p>The requested URL was not found on this server.</p></body></html>\n")
+        return self.respond(404, body)
+
+
+def start_web(certdir):
+    """Start every lab website: HTTPS on port 443 and/or HTTP on port 80 of its own address."""
+    WebHandler.sites = sites = load_sites()
+    for ip, site in sites.items():
+        if site.get("https"):
+            srv = QuickHTTPServer((ip, 443), WebHandler)
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(os.path.join(certdir, f"web-{ip}.crt"), os.path.join(certdir, f"web-{ip}.key"))
+            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+            srv.scheme = "https"
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+        if site.get("http"):
+            srv = QuickHTTPServer((ip, 80), WebHandler)
+            srv.scheme = "http"
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return len(sites)
+
+
 # --------------------------------------------------------------------------- main
 class QuickHTTPServer(ThreadingHTTPServer):
     """HTTPServer.server_bind does a reverse DNS lookup of its own address, which can hang
@@ -463,6 +635,7 @@ def main():
     ap.add_argument("--cert", required=True)
     ap.add_argument("--key", required=True)
     ap.add_argument("--upstream", default="")
+    ap.add_argument("--webcerts", default="")
     a = ap.parse_args()
 
     resolver = LabResolver(os.path.join(DATA, "zone.json"), a.upstream)
@@ -481,6 +654,9 @@ def main():
     ctx.load_cert_chain(a.cert, a.key)
     httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+    if a.webcerts:
+        print(f"web servers: {start_web(a.webcerts)}", flush=True)
 
     print("labnet ready", flush=True)
     while True:
