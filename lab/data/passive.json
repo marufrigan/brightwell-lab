@@ -1,0 +1,30 @@
+{
+  "_comment": "Lab copies of passive DNS services that Subfinder asks by default. Fictional data for the lab only. Some records are old on purpose: passive DNS services keep answers they saw years ago.",
+  "hackertarget": {
+    "brightwell-logistics.co.uk": [
+      ["brightwell-logistics.co.uk", "203.0.113.24"],
+      ["www.brightwell-logistics.co.uk", "203.0.113.24"],
+      ["vpn.brightwell-logistics.co.uk", "198.51.100.10"],
+      ["portal.brightwell-logistics.co.uk", "198.51.100.20"],
+      ["api.brightwell-logistics.co.uk", "198.51.100.21"],
+      ["jira.brightwell-logistics.co.uk", "198.51.100.22"],
+      ["mail.brightwell-logistics.co.uk", "198.51.100.25"],
+      ["webmail.brightwell-logistics.co.uk", "198.51.100.25"],
+      ["old.brightwell-logistics.co.uk", "198.51.100.30"],
+      ["wkf-vpn.brightwell-logistics.co.uk", "198.51.100.65"],
+      ["dev.brightwell-logistics.co.uk", "198.51.100.66"],
+      ["staging.brightwell-logistics.co.uk", "198.51.100.67"]
+    ]
+  },
+  "anubis": {
+    "brightwell-logistics.co.uk": [
+      "www.brightwell-logistics.co.uk",
+      "mail.brightwell-logistics.co.uk",
+      "webmail.brightwell-logistics.co.uk",
+      "test-portal.brightwell-logistics.co.uk",
+      "portal.brightwell-logistics.co.uk",
+      "vpn.brightwell-logistics.co.uk",
+      "old.brightwell-logistics.co.uk"
+    ]
+  }
+}

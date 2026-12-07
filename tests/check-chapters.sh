@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the key commands from Chapters 2 to 5 against a running lab and checks the key
+# Runs the key commands from Chapters 2 to 6 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
 
@@ -61,6 +61,21 @@ check "jenkins is not in public DNS" "NXDOMAIN"                    'host jenkins
 check "oldest certificate"          "2019-03-14"                   "jq -r '.[] | [.not_before[:10], .not_after[:10], .common_name] | @tsv' subdomains/ct.json | sort -u"
 check "current certificates only"   "7"                            "curl -s \"$Q&output=json&exclude=expired&deduplicate=Y\" | jq length"
 check "HTML results page"           "Matching Identities"          "curl -s \"$Q\""
+
+echo; echo "== Chapter 6"
+D=brightwell-logistics.co.uk
+check "passive DNS stand-in"        "webmail.$D,198.51.100.25"     "curl -s \"https://api.hackertarget.com/hostsearch/?q=$D\""
+check "Anubis stand-in"             "test-portal.$D"               "curl -s https://anubisdb.com/anubis/subdomains/$D"
+check "no wildcard at the top"      "NXDOMAIN"                     "host qz7wx1.$D"
+check "wildcard under dev"          "has address 198.51.100.66"    "host qz7wx1.dev.$D"
+check "real name under dev"         "has address 198.51.100.69"    "host git.dev.$D"
+check "dev zone not transferred"    "Transfer failed"              "dig axfr @ns1.pennine-cloud.example dev.$D"
+check "main transfer unchanged"     "XFR size: 20 records"         "dig axfr @ns1.pennine-cloud.example $D"
+check "portal web server"           "Brightwell Track - Customer Login" "curl -sk https://portal.$D/"
+check "API asks for a key"          "401"                          "curl -sk -o /dev/null -w '%{http_code}' https://api.$D/"
+check "old site is HTTP only"       "Apache/2.2.15 (CentOS)"       "curl -sI http://old.$D/"
+check "old mail server answers"     "X-OWA-Version: 15.0.1497.2"   "curl -skIL https://198.51.100.25/"
+check "directory listing on files"  "track-db-2026-12-01.sql.gz"   "curl -s http://files.dev.$D/"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

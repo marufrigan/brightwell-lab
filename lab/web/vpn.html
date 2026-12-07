@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brightwell Remote Access</title>
+<style>
+.lab{background:#fff4d6;border-bottom:2px solid #e0b443;font:13px/1.5 Arial,Helvetica,sans-serif;color:#1a1d23;padding:7px 20px}
+body{margin:0;background:#eef1f5;font-family:Arial,Helvetica,sans-serif;color:#1a1d23}
+.box{width:360px;margin:70px auto;background:#fff;border:1px solid #d5dae1;border-radius:6px;padding:28px 32px}
+h1{font-size:20px;margin:0 0 4px}p{color:#5b6472;font-size:13px;margin:0 0 20px}
+label{display:block;font-size:13px;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c3c9d2;border-radius:4px}
+button{margin-top:18px;width:100%;padding:9px;background:#14213d;color:#fff;border:0;border-radius:4px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="lab"><strong>Brightwell Lab.</strong> A practice server for the book <em>Reconnaissance</em>. Fictional company, lab data only.</div>
+<div class="box">
+<h1>Remote Access</h1>
+<p>Brightwell Logistics SSL VPN. Authorised staff only.</p>
+<form action="/remote/logincheck" method="post">
+<label for="username">Username</label><input id="username" name="username" autocomplete="username">
+<label for="credential">Password</label><input id="credential" name="credential" type="password" autocomplete="current-password">
+<button type="submit">Login</button>
+</form>
+</div>
+</body>
+</html>

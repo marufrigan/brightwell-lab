@@ -2,6 +2,7 @@
   "default_ttl": 3600,
   "zones": [
     "brightwell-logistics.co.uk",
+    "dev.brightwell-logistics.co.uk",
     "pennine-cloud.example",
     "northlink.example",
     "whois.nic.uk",
@@ -10,6 +11,12 @@
     "rdap.db.ripe.net",
     "data.iana.org",
     "crt.sh",
+    "anubisdb.com",
+    "crt.name",
+    "api.hackertarget.com",
+    "recon.cloud",
+    "scanmalware.com",
+    "api.subdomain.center",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -95,6 +102,10 @@
     ],
     "dev.brightwell-logistics.co.uk": [
       [
+        "SOA",
+        "ns1.pennine-cloud.example. hostmaster.pennine-cloud.example. 2026112001 7200 3600 1209600 3600"
+      ],
+      [
         "A",
         "198.51.100.66"
       ]
@@ -103,6 +114,24 @@
       [
         "A",
         "198.51.100.67"
+      ]
+    ],
+    "*.dev.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.66"
+      ]
+    ],
+    "git.dev.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.69"
+      ]
+    ],
+    "files.dev.brightwell-logistics.co.uk": [
+      [
+        "A",
+        "198.51.100.70"
       ]
     ],
     "pennine-cloud.example": [
@@ -188,6 +217,42 @@
       ]
     ],
     "crt.sh": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "anubisdb.com": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "crt.name": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "api.hackertarget.com": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "recon.cloud": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "scanmalware.com": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "api.subdomain.center": [
       [
         "A",
         "192.0.2.80"

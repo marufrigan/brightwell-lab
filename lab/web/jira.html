@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in - Brightwell Jira</title>
+<meta name="application-name" content="JIRA" data-name="jira" data-version="9.4.8">
+<meta name="ajs-version-number" content="9.4.8">
+<style>
+.lab{background:#fff4d6;border-bottom:2px solid #e0b443;font:13px/1.5 Arial,Helvetica,sans-serif;color:#1a1d23;padding:7px 20px}
+body{margin:0;background:#f4f5f7;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#172b4d}
+#header{background:#0747a6;color:#fff;padding:12px 20px;font-weight:600}
+.login{width:380px;margin:60px auto;background:#fff;border-radius:3px;box-shadow:0 1px 3px rgba(9,30,66,.25);padding:24px 32px}
+h2{font-size:20px}label{display:block;font-size:12px;color:#6b778c;margin:10px 0 4px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:8px;border:2px solid #dfe1e6;border-radius:3px}
+button{margin-top:16px;padding:8px 14px;background:#0052cc;color:#fff;border:0;border-radius:3px}
+#footer{text-align:center;font-size:11px;color:#6b778c}
+</style>
+</head>
+<body>
+<div class="lab"><strong>Brightwell Lab.</strong> A practice server for the book <em>Reconnaissance</em>. Fictional company, lab data only.</div>
+<div id="page">
+<header id="header">Brightwell Jira</header>
+<section class="login" id="content">
+<h2>Log in to your account</h2>
+<form id="login-form" action="/login.jsp" method="post">
+<label for="login-form-username">Username</label><input id="login-form-username" name="os_username">
+<label for="login-form-password">Password</label><input id="login-form-password" name="os_password" type="password">
+<button id="login-form-submit" type="submit">Log In</button>
+</form>
+</section>
+<footer id="footer">Atlassian Jira Project Management Software (v9.4.8#940008-sha1:5e2d7a1)</footer>
+</div>
+</body>
+</html>
