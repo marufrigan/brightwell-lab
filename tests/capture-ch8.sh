@@ -20,7 +20,6 @@ run "~" "shodan version"
 # 8.5 The saved files
 fig fig8-2
 run "$WS" "cp ~/brightwell-lab/lab/data/internet-scans/*brightwell* scans/" "faketime '2027-01-15 09:41:12' cp $LAB/lab/data/internet-scans/*brightwell* scans/"
-run "$WS" "ls -l scans/*brightwell*"
 run "$WS" "zcat $S | wc -l"
 fig fig8-3
 run "$WS" "zcat $S | head -1 | jq '{ip_str, port, transport, product, hostnames, org, timestamp}'"

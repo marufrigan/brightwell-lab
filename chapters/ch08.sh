@@ -22,7 +22,6 @@ shodan version
 
 # 8.5 The saved files
 cp ~/brightwell-lab/lab/data/internet-scans/*brightwell* scans/
-ls -l scans/*brightwell*
 zcat scans/shodan-brightwell.json.gz | wc -l
 zcat scans/shodan-brightwell.json.gz | head -1 | jq '{ip_str, port, transport, product, hostnames, org, timestamp}'
 
