@@ -2,6 +2,7 @@
 # Runs the key commands from Chapters 2 to 7 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 WS="${WS:-$HOME/recon/brightwell}"
 mkdir -p "$WS"/{whois,dns,subdomains,scans,web,people,notes}
@@ -94,6 +95,17 @@ check "Q&A post"                    "fastcgi_pass 10.20.1.21:9000" "curl -s http
 check "hosting case study"          "Exchange 2013"                "curl -s https://www.pennine-cloud.example/case-studies/brightwell-logistics"
 check "Wayback: every address"      "brightwell-wp-2019-06-10.zip 200" "curl -s \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\""
 check "Wayback: backup folder gone" "text/html 404"                "curl -s \"$CDX?url=www.$D/backup/&matchType=prefix&fl=timestamp,original,mimetype,statuscode,length\""
+
+echo; echo "== Chapter 8"
+I="$REPO/lab/data/internet-scans"
+check "Shodan file: 17 banners"     "17"                           "zcat $I/shodan-brightwell.json.gz | wc -l"
+check "Shodan: Exchange still seen" "2027-01-11T22:14:37"          "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.ip_str == \"198.51.100.25\" and .port == 443) | .timestamp'"
+check "Shodan: VPN on 10443"        "FG100FTK21004512"             "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.port == 10443) | .ssl.cert.subject.CN'"
+check "Shodan: RDP with no name"    "WKF-BKP01.brightwell.local"   "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.port == 3389) | .data'"
+check "Shodan: old Apache"          "2.2.15"                       "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.ip_str == \"198.51.100.30\") | .version'"
+check "Shodan: Jira"                "Atlassian Jira"               "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.ip_str == \"198.51.100.22\") | .product'"
+check "Censys file: 12 hosts"       "12"                           "jq length $I/censys-brightwell.json"
+check "Censys: SSH on dev"          "198.51.100.66 22 SSH"         "jq -r '.[] | .ip as \$ip | .services[] | \"\\(\$ip) \\(.port) \\(.protocol)\"' $I/censys-brightwell.json"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

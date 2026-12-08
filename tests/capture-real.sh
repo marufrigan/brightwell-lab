@@ -83,3 +83,7 @@ fig fig7-r2
 run "$WS" "curl -s \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" | tee web/real-wayback.txt" \
   "for i in 1 2 3 4; do curl -s --max-time 90 \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" -o web/real-wayback.txt && ! grep -q '<html' web/real-wayback.txt && break; sleep 60; done; cat web/real-wayback.txt"
 run "$WS" "wc -l < web/real-wayback.txt"
+
+fig fig8-r1
+run "$WS" "curl -s https://internetdb.shodan.io/185.199.108.153 | jq '{ip, ports, cpes, tags, hostnames: (.hostnames | length)}'"
+run "$WS" "curl -s https://internetdb.shodan.io/192.0.2.1"

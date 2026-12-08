@@ -34,6 +34,10 @@ sudo apt install -y whois dnsutils curl jq git python3-dnslib
 Chapter 6 also uses Subfinder, httpx and Amass, installed with Go as the chapter explains.
 Chapter 7 uses a web browser for its searches. Firefox does not use Kali's certificate store, so it
 warns about the lab's certificates: accept the risk and continue, because these are lab servers.
+Chapter 8 installs the Shodan command-line tool with `pipx install shodan` and works on saved data in
+`lab/data/internet-scans/`: a Shodan results file (the format `shodan download` produces) and Censys host
+records for Brightwell's two address ranges, as they stood on Friday 15 January 2027. These files need no
+account and no running lab. `lab/data/make_internet.py` rebuilds them.
 
 ## Use
 

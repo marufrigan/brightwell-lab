@@ -52,6 +52,8 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch6.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             faketime '2027-01-14 10:20:00' bash /home/kali/brightwell-lab/tests/capture-ch7.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch8.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -118,6 +120,17 @@ jobs:
           shot fig7-s7 "$L$(q 'site:www.brightwell-logistics.co.uk inurl:staff')" $S 192.0.2.80 600
           shot fig7-s8 "$L$(q '"brightwell-logistics.co.uk" -site:brightwell-logistics.co.uk')" $S 192.0.2.80 900
           shot fig7-s9 https://codeanswers.example/questions/88214/nginx-502-bad-gateway-after-upgrading-to-php-8-2 codeanswers.example 192.0.2.80 1300
+      - name: Screenshot a real Shodan host page (Chapter 8)
+        continue-on-error: true
+        run: |
+          UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          for i in 1 2 3; do
+            timeout 120 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=20000 \
+              --user-agent="$UA" --window-size=1280,900 --screenshot=/tmp/fig8-s1.png 'https://www.shodan.io/host/8.8.8.8' && \
+              [ "$(stat -c %s /tmp/fig8-s1.png)" -gt 60000 ] && break
+            sleep 30
+          done
+          echo "@@PNG fig8-s1"; base64 -w0 /tmp/fig8-s1.png; echo
       - name: Show lab log and listening sockets
         if: always()
         run: |
