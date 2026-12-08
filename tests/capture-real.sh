@@ -70,3 +70,16 @@ run "$WS" "amass subs -names -d $D | sort -u | tee subdomains/real-amass.txt"
 run "$WS" "amass subs -show -ip -d $D"
 fig fig6-r3
 run "$WS" "for n in \$(sort -u subdomains/real-subfinder.txt subdomains/real-amass.txt); do host \$n; done | grep -v IPv6"
+
+# Chapter 7. Reading the website's public files and asking the Internet Archive. The training site
+# allows this ("read this website and its public files"); nothing here probes it.
+W=https://www.brightwell-logistics.co.uk
+CDX=https://web.archive.org/cdx/search/cdx
+mkdir -p "$WS/web"
+fig fig7-r1
+run "$WS" "curl -s $W/robots.txt"
+run "$WS" "curl -s $W/sitemap.xml | grep -o '<loc>[^<]*' | cut -d '>' -f 2"
+fig fig7-r2
+run "$WS" "curl -s \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" | tee web/real-wayback.txt" \
+  "for i in 1 2 3 4; do curl -s --max-time 90 \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" -o web/real-wayback.txt && break; sleep 30; done; cat web/real-wayback.txt"
+run "$WS" "wc -l < web/real-wayback.txt"

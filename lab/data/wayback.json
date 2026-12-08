@@ -1,0 +1,17 @@
+{
+  "_comment": "Captures served by the lab's copy of the Wayback Machine CDX API (web.archive.org/cdx/search/cdx). Fictional data for the lab only. Fields: timestamp, original URL, MIME type, status code, length in bytes.",
+  "captures": [
+    ["20140602101533", "http://www.brightwell-logistics.co.uk/", "text/html", "200", 6120],
+    ["20171104090211", "http://www.brightwell-logistics.co.uk/staff/", "text/html", "200", 2311],
+    ["20170920143012", "http://www.brightwell-logistics.co.uk/old-portal/login.php", "text/html", "200", 3870],
+    ["20190703154420", "http://www.brightwell-logistics.co.uk/wp-login.php", "text/html", "200", 4415],
+    ["20190611072455", "http://www.brightwell-logistics.co.uk/backup/", "text/html", "200", 1286],
+    ["20190611072458", "http://www.brightwell-logistics.co.uk/backup/brightwell-wp-2019-06-10.zip", "application/zip", "200", 48213350],
+    ["20210419111502", "https://www.brightwell-logistics.co.uk/backup/", "text/html", "404", 512],
+    ["20210419111506", "https://www.brightwell-logistics.co.uk/robots.txt", "text/plain", "200", 151],
+    ["20220801093318", "https://www.brightwell-logistics.co.uk/", "text/html", "200", 8344],
+    ["20141002120944", "http://old.brightwell-logistics.co.uk/", "text/html", "200", 1521],
+    ["20240314165102", "https://test-portal.brightwell-logistics.co.uk/", "text/html", "200", 2970],
+    ["20241011080515", "http://old.brightwell-logistics.co.uk/admin/", "text/html", "200", 1694]
+  ]
+}

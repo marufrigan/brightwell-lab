@@ -23,6 +23,10 @@
     "www.reconeer.com",
     "ctl.shodan.io",
     "api.sub.md",
+    "search.example",
+    "web.archive.org",
+    "codeanswers.example",
+    "firewall-users.example",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -289,6 +293,30 @@
       ]
     ],
     "ctl.shodan.io": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "search.example": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "web.archive.org": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "codeanswers.example": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "forum.firewall-users.example": [
       [
         "A",
         "192.0.2.80"

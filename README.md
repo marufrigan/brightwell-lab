@@ -21,6 +21,7 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | WHOIS | 192.0.2.44:43 | `whois.ripe.net` (RIPE Database) |
 | HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org`, `crt.sh`, and the passive DNS services Subfinder asks by default (`api.hackertarget.com`, `anubisdb.com` and others) |
 | Web servers | 198.51.100.x, 203.0.113.24 | Brightwell's own websites: portal, Jira, VPN, dev, staging and more, each on its own address (`lab/data/web.json`) |
+| Search | 192.0.2.80:443 | `search.example`, a small search engine with a fixed index of what a real one would have found about Brightwell (Chapter 7), a copy of the Wayback Machine's CDX API (`web.archive.org`), and two other websites that mention Brightwell |
 
 ## Requirements
 
@@ -31,6 +32,8 @@ sudo apt install -y whois dnsutils curl jq git python3-dnslib
 ```
 
 Chapter 6 also uses Subfinder, httpx and Amass, installed with Go as the chapter explains.
+Chapter 7 uses a web browser for its searches. Firefox does not use Kali's certificate store, so it
+warns about the lab's certificates: accept the risk and continue, because these are lab servers.
 
 ## Use
 
@@ -88,6 +91,8 @@ copy rather than type. Read the book alongside them: the point is to understand 
 - `lab/data/ct.json` - Certificate Transparency entries served by the lab's crt.sh (made by `make_ct.py`)
 - `lab/data/passive.json` - passive DNS data served by the HackerTarget and Anubis stand-ins
 - `lab/data/web.json` and `lab/web/` - Brightwell's web servers and their pages
+- `lab/data/search.json` - the index behind the lab's search engine
+- `lab/data/wayback.json` - the captures listed by the lab's Wayback Machine CDX API
 
 All of it is fictional. It does not describe any real organisation or network.
 

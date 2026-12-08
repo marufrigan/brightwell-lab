@@ -1,0 +1,10 @@
+Brightwell Track 3.2.0-rc4
+==========================
+Deployed to staging 4 Dec 2026 (TR)
+
+- Build: brightwell-track-3.2.0-rc4.tar.gz (this folder)
+- Database restored from track-db-2026-12-01 (copy of live, all customers)
+- Migrations 0412 to 0419 applied
+- Dev and staging point at the same restored copy until the January release
+
+TODO: move this folder somewhere private before go-live

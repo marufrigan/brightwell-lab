@@ -11,10 +11,12 @@ Runs, on lab-only addresses:
     and others), on the same HTTPS server
   * Brightwell's own web servers (portal, Jira, VPN, dev, staging and more), each on its own
     lab address, for the live-host checks in Chapter 6
+  * a search engine (search.example), a copy of the Wayback Machine's CDX API (web.archive.org)
+    and the other websites that mention Brightwell, for Chapter 7
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
-import argparse, html, ipaddress, json, os, re, socketserver, ssl, sys, threading, time
+import argparse, base64, hashlib, html, ipaddress, json, os, re, socketserver, ssl, sys, threading, time
 from urllib.parse import parse_qs, urlsplit
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -360,6 +362,12 @@ class RdapHandler(BaseHTTPRequestHandler):
             return crtsh(self)
         if host in PASSIVE_HOSTS:
             return passive(self, host)
+        if host == "search.example":
+            return search_page(self)
+        if host == "web.archive.org":
+            return wayback(self)
+        if host in STATIC_HOSTS:
+            return serve_static(self, os.path.join(WEB_DIR, "sites", host), path)
         with open(os.path.join(DATA, "rdap.json")) as f:
             rd = json.load(f)
         if host == "data.iana.org" and path == "/rdap/dns.json":
@@ -518,6 +526,252 @@ def passive(h, host):
     h.wfile.write(raw)
 
 
+# --------------------------------------------------------------------------- search engine stand-in
+# Chapter 7. A small search engine at https://search.example that answers the usual search
+# operators (site:, inurl:, intitle:, intext:, filetype:, quotes, minus and OR) from a fixed index
+# in data/search.json: what a big search engine would have collected about Brightwell by
+# 14 January 2027.
+SEARCH_STYLE = """body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#202124;background:#fff}
+.bar{display:flex;align-items:center;gap:22px;padding:18px 24px 14px;border-bottom:1px solid #e3e5e8}
+.logo{font:700 24px Georgia,serif;color:#14213d;white-space:nowrap}.logo span{color:#1f8a5c}
+.q{display:flex;align-items:center;border:1px solid #c9ced6;border-radius:22px;padding:0 6px 0 18px;height:42px;width:560px;box-shadow:0 1px 4px rgba(32,33,36,.12)}
+.q input{flex:1;border:0;font-size:16px;outline:0;color:#202124;background:transparent}
+.q button{border:0;background:#1f8a5c;color:#fff;border-radius:16px;padding:7px 16px;font-size:14px}
+.lab{background:#fff4d6;border-bottom:1px solid #e0b443;padding:6px 24px;font-size:12px}
+.wrap{padding:10px 24px 30px 168px;max-width:640px}.count{color:#70757a;font-size:14px;margin:6px 0 18px}
+.r{margin-bottom:22px}.crumb{font-size:13px;color:#4d5156;line-height:1.3}.crumb b{font-weight:normal;color:#202124}
+.t{font-size:19px;line-height:1.35;margin:2px 0 3px}.t a{color:#1a0dab;text-decoration:none}
+.ft{display:inline-block;font-size:11px;font-weight:bold;color:#4d5156;border:1px solid #c9ced6;border-radius:3px;padding:0 4px;margin-right:7px;vertical-align:3px}
+.s{font-size:14px;line-height:1.55;color:#4d5156}.s .d{color:#70757a}.s em{font-style:normal;font-weight:bold;color:#202124}
+.none{font-style:italic}.none a{font-style:normal;color:#1a0dab;text-decoration:none}
+.miss{font-size:15px;line-height:1.6}"""
+
+
+def load_index():
+    with open(os.path.join(DATA, "search.json")) as f:
+        return json.load(f)["pages"]
+
+
+SEARCH_OPS = ("site", "inurl", "intitle", "intext", "inbody", "filetype", "ext")
+
+
+def parse_query(q):
+    """Split a query into clauses. Every clause must match; the terms inside one clause are
+    joined by OR. Each term is (negated, operator or None, lower-case value)."""
+    q = re.sub(r'[()]', " ", q)
+    toks = re.findall(r'-?(?:[A-Za-z]+:)?(?:"[^"]*"|\S+)', q)
+    clauses, join = [], False
+    for t in toks:
+        if t in ("OR", "|"):
+            join = True
+            continue
+        neg = t.startswith("-") and len(t) > 1
+        if neg:
+            t = t[1:]
+        op = None
+        m = re.match(r'([A-Za-z]+):(.+)$', t)
+        if m and m.group(1).lower() in SEARCH_OPS:
+            op, t = m.group(1).lower(), m.group(2)
+        term = (neg, op, t.strip('"').lower())
+        if join and clauses:
+            clauses[-1].append(term)
+        else:
+            clauses.append([term])
+        join = False
+    return clauses
+
+
+def term_hit(term, pg):
+    neg, op, v = term
+    u = urlsplit(pg["url"])
+    host, path, url = u.hostname or "", u.path, pg["url"].lower()
+    title = pg["title"].lower()
+    body = " ".join([pg["title"], pg.get("snippet", ""), pg.get("text", "")]).lower()
+    if op == "site":
+        v = re.sub(r'^https?://', "", v)
+        if "/" in v:
+            hit = (host + path).startswith(v)
+        else:
+            hit = host == v or host.endswith("." + v)
+    elif op == "inurl":
+        hit = v in url
+    elif op == "intitle":
+        hit = v in title
+    elif op in ("intext", "inbody"):
+        hit = not pg.get("blocked") and v in body
+    elif op in ("filetype", "ext"):
+        hit = path.lower().endswith("." + v)
+    elif pg.get("blocked"):
+        hit = v in url or v in title
+    else:
+        hit = v in body or v in url
+    return hit != neg
+
+
+def run_search(q):
+    clauses = parse_query(q)
+    if not clauses:
+        return [], clauses
+    return [pg for pg in load_index() if all(any(term_hit(t, pg) for t in c) for c in clauses)], clauses
+
+
+def bold(text, clauses):
+    words = sorted({v for c in clauses for neg, op, v in c if not neg and op in (None, "intext", "inbody") and v},
+                   key=len, reverse=True)
+    out = html.escape(text)
+    if words:
+        rx = re.compile("(" + "|".join(re.escape(html.escape(w)) for w in words) + ")", re.I)
+        out = rx.sub(r"<em>\1</em>", out)
+    return out
+
+
+def crumb(url):
+    u = urlsplit(url)
+    parts = [p for p in u.path.split("/") if p]
+    shown = parts[:-1] if parts and "." in parts[-1] else parts
+    tail = "".join(f" › {html.escape(p)}" for p in shown[:2])
+    return f"<b>{html.escape(u.scheme)}://{html.escape(u.hostname or '')}</b>{tail}"
+
+
+def search_page(h):
+    qs = parse_qs(urlsplit(h.path).query)
+    q = (qs.get("q") or [""])[0]
+    e = html.escape
+    parts = [f"<!DOCTYPE html><html lang='en-GB'><head><meta charset='utf-8'><title>{e(q) + ' - ' if q else ''}Lab Search</title>"
+             f"<style>{SEARCH_STYLE}</style></head><body>",
+             "<form class='bar' action='/search'><div class='logo'>Lab<span>Search</span></div>"
+             f"<div class='q'><input name='q' value='{e(q, quote=True)}' autocomplete='off'><button>Search</button></div></form>",
+             "<div class='lab'>Brightwell Lab search engine. It searches a fixed, fictional index for the lab only, "
+             "as a real search engine would have seen it on 14 January 2027.</div><div class='wrap'>"]
+    if q:
+        rows, clauses = run_search(q)
+        if rows:
+            parts.append(f"<div class='count'>{len(rows)} result{'s' if len(rows) != 1 else ''}</div>")
+            for pg in rows:
+                ft = f"<span class='ft'>{e(pg['type'])}</span>" if pg.get("type") else ""
+                if pg.get("blocked"):
+                    snip = "<span class='none'>No information is available for this page.<br><a href='#'>Learn why</a></span>"
+                else:
+                    d = f"<span class='d'>{e(pg['date'])} — </span>" if pg.get("date") else ""
+                    snip = d + bold(pg["snippet"], clauses)
+                parts.append(f"<div class='r'><div class='crumb'>{crumb(pg['url'])}</div>"
+                             f"<div class='t'>{ft}<a href='{e(pg['url'], quote=True)}'>{e(pg['title'])}</a></div>"
+                             f"<div class='s'>{snip}</div></div>")
+        else:
+            parts.append(f"<p class='miss'>Your search - <b>{e(q)}</b> - did not match any documents.</p>")
+    parts.append("</div></body></html>")
+    body = "".join(parts).encode()
+    h.send_response(200)
+    h.send_header("Content-Type", "text/html; charset=utf-8")
+    h.send_header("Content-Length", str(len(body)))
+    h.end_headers()
+    h.wfile.write(body)
+
+
+# --------------------------------------------------------------------------- Wayback Machine stand-in
+# Chapter 7. The CDX API of the Internet Archive's Wayback Machine, which lists every capture
+# of a URL. Same parameters and plain-text output as https://web.archive.org/cdx/search/cdx.
+def surt(url):
+    u = urlsplit(url if "://" in url else "http://" + url)
+    host = (u.hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    key = ",".join(reversed(host.split("."))) + ")" + (u.path or "/").lower()
+    return key + ("?" + u.query.lower() if u.query else "")
+
+
+def wayback(h):
+    u = urlsplit(h.path)
+    if u.path.rstrip("/") != "/cdx/search/cdx":
+        return h.not_found()
+    qs = parse_qs(u.query)
+    url = (qs.get("url") or [""])[0]
+    match = (qs.get("matchType") or ["exact"])[0]
+    if url.endswith("*"):
+        url, match = url[:-1], "prefix"
+    if url.startswith("*."):
+        url, match = url[2:], "domain"
+    want = surt(url)
+    host_key = want.split(")")[0]
+    with open(os.path.join(DATA, "wayback.json")) as f:
+        caps = json.load(f)["captures"]
+    names = ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]
+    rows = []
+    for ts, orig, mime, status, length in caps:
+        k = surt(orig)
+        kh = k.split(")")[0]
+        ok = {"exact": k == want, "prefix": k.startswith(want), "host": kh == host_key,
+              "domain": kh == host_key or kh.startswith(host_key + ",")}.get(match, k == want)
+        if not ok:
+            continue
+        digest = base64.b32encode(hashlib.sha1((orig + ts).encode()).digest()).decode()
+        rows.append(dict(zip(names, [k, ts, orig, mime, status, digest, str(length)])))
+    rows.sort(key=lambda r: (r["urlkey"], r["timestamp"]))
+    for f in qs.get("filter", []):
+        neg = f.startswith("!")
+        field, _, rx = f.lstrip("!").partition(":")
+        rows = [r for r in rows if bool(re.fullmatch(rx, r.get(field, ""))) != neg]
+    fr, to = (qs.get("from") or [""])[0], (qs.get("to") or [""])[0]
+    if fr:
+        rows = [r for r in rows if r["timestamp"] >= fr.ljust(14, "0")]
+    if to:
+        rows = [r for r in rows if r["timestamp"] <= to.ljust(14, "9")]
+    for c in qs.get("collapse", []):
+        field, _, n = c.partition(":")
+        seen, kept = None, []
+        for r in rows:
+            v = r.get(field, "")[: int(n)] if n else r.get(field, "")
+            if v != seen:
+                kept.append(r)
+            seen = v
+        rows = kept
+    if qs.get("limit"):
+        rows = rows[: int(qs["limit"][0])]
+    fl = (qs.get("fl") or [",".join(names)])[0].split(",")
+    if (qs.get("output") or [""])[0] == "json":
+        body = json.dumps([fl] + [[r.get(k, "") for k in fl] for r in rows]) if rows else "[]"
+    else:
+        body = "".join(" ".join(r.get(k, "") for k in fl) + "\n" for r in rows)
+    raw = body.encode()
+    h.send_response(200)
+    h.send_header("Content-Type", "text/plain")
+    h.send_header("Content-Length", str(len(raw)))
+    h.end_headers()
+    h.wfile.write(raw)
+
+
+# --------------------------------------------------------------------------- other websites
+# Third-party websites that mention Brightwell (a programming Q&A site and a firewall forum).
+# Static pages from web/sites/<host>/.
+STATIC_HOSTS = ("codeanswers.example", "forum.firewall-users.example")
+CTYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".txt": "text/plain; charset=utf-8",
+          ".xml": "application/xml", ".pdf": "application/pdf", ".png": "image/png"}
+
+
+def static_file(root, path):
+    """Find the file for a URL path under root: the file itself, path.html or path/index.html."""
+    path = os.path.normpath("/" + path).lstrip("/")
+    base = os.path.join(root, path)
+    for cand in ([os.path.join(base, "index.html")] if path in ("", ".") or path.endswith("/") else
+                 [base, base + ".html", os.path.join(base, "index.html")]):
+        if os.path.realpath(cand).startswith(os.path.realpath(root)) and os.path.isfile(cand):
+            return cand
+    return None
+
+
+def serve_static(h, root, path):
+    f = static_file(root, path)
+    if not f:
+        return h.send_json(404, {"error": "Not Found"}, "application/json") if hasattr(h, "send_json") else None
+    with open(f, "rb") as fh:
+        body = fh.read()
+    h.send_response(200)
+    h.send_header("Content-Type", CTYPES.get(os.path.splitext(f)[1], "application/octet-stream"))
+    h.send_header("Content-Length", str(len(body)))
+    h.end_headers()
+    h.wfile.write(body)
+
+
 # --------------------------------------------------------------------------- Brightwell's web servers
 # One small web server per lab address, described in data/web.json. Each answers with the
 # status, headers and page that the real kind of server would send, so that httpx and a browser
@@ -579,8 +833,19 @@ class WebHandler(BaseHTTPRequestHandler):
             if path == src:
                 return self.respond(302, ctype="text/html; charset=utf-8",
                                     extra={"Location": ("https://" if https else "http://") + host + dest.replace("{host}", host)})
+        if site.get("docroot"):
+            f = static_file(os.path.join(WEB_DIR, site["docroot"]), path)
+            if f:
+                with open(f, "rb") as fh:
+                    body = fh.read()
+                return self.respond(200, body, CTYPES.get(os.path.splitext(f)[1], "application/octet-stream"), site.get("headers"))
+        if path in site.get("pages", {}):
+            fname = site["pages"][path]
+            with open(os.path.join(WEB_DIR, fname), "rb") as fh:
+                body = fh.read()
+            return self.respond(200, body, CTYPES.get(os.path.splitext(fname)[1], "text/html; charset=utf-8"), site.get("headers"))
         page_path = site.get("page_path", "/")
-        if path == page_path or (page_path == "/" and path in ("/", "/index.html")):
+        if not site.get("docroot") and (path == page_path or (page_path == "/" and path in ("/", "/index.html"))):
             if site.get("listing"):
                 body = directory_listing(site).encode()
             else:

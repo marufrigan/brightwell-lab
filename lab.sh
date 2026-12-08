@@ -59,15 +59,15 @@ make_certs() {
       -keyout "$d/ca.key" -out "$d/ca.crt" >/dev/null 2>&1
   fi
   # Re-issue the server certificate if it predates a stand-in (the passive DNS services were added
-  # for Chapter 6).
-  if [ -f "$d/server.crt" ] && ! openssl x509 -in "$d/server.crt" -noout -text 2>/dev/null | grep -q 'DNS:api.sub.md'; then
+  # for Chapter 6, the search engine and the Wayback Machine for Chapter 7).
+  if [ -f "$d/server.crt" ] && ! openssl x509 -in "$d/server.crt" -noout -text 2>/dev/null | grep -q 'DNS:web.archive.org'; then
     rm -f "$d/server.crt" "$d/server.key" "$d/server.csr"
   fi
   if [ ! -f "$d/server.crt" ]; then
     openssl req -newkey rsa:2048 -nodes -subj "/CN=rdap.nominet.uk" \
       -keyout "$d/server.key" -out "$d/server.csr" >/dev/null 2>&1
     printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org,DNS:crt.sh,%s\n' \
-      'DNS:api.hackertarget.com,DNS:anubisdb.com,DNS:crt.name,DNS:recon.cloud,DNS:scanmalware.com,DNS:api.subdomain.center,DNS:certificatedetails.com,DNS:api.driftnet.io,DNS:leakix.net,DNS:www.reconeer.com,DNS:ctl.shodan.io,DNS:api.sub.md' > "$d/san.ext"
+      'DNS:api.hackertarget.com,DNS:anubisdb.com,DNS:crt.name,DNS:recon.cloud,DNS:scanmalware.com,DNS:api.subdomain.center,DNS:certificatedetails.com,DNS:api.driftnet.io,DNS:leakix.net,DNS:www.reconeer.com,DNS:ctl.shodan.io,DNS:api.sub.md,DNS:search.example,DNS:web.archive.org,DNS:codeanswers.example,DNS:forum.firewall-users.example' > "$d/san.ext"
     openssl x509 -req -in "$d/server.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
       -days 825 -extfile "$d/san.ext" -out "$d/server.crt" >/dev/null 2>&1
   fi
@@ -165,6 +165,7 @@ start() {
   say "RDAP stand-ins: rdap.nominet.uk, rdap.db.ripe.net, data.iana.org"
   say "Certificate search stand-in: crt.sh"
   say "Passive DNS stand-ins: api.hackertarget.com, anubisdb.com and 10 more"
+  say "Search stand-ins: search.example (search engine), web.archive.org (Wayback Machine)"
   say "Brightwell web servers: $(sed -n 's/^web servers: //p' "$STATE/labnet.log")"
   say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
 }

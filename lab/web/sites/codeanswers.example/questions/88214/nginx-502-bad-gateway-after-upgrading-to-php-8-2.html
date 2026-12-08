@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nginx 502 Bad Gateway after upgrading to PHP 8.2 - CodeAnswers</title>
+<style>
+.lab{background:#fff4d6;border-bottom:2px solid #e0b443;font:13px/1.5 Arial,Helvetica,sans-serif;color:#1a1d23;padding:7px 20px}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#232629;background:#fff;font-size:15px}
+.top{background:#2d3640;color:#fff;padding:12px 24px;font-weight:bold;font-size:19px}.top span{color:#f2a33a}
+main{max-width:820px;margin:0 auto;padding:20px 24px}
+h1{font-size:24px;font-weight:normal;margin:6px 0 6px}.info{font-size:13px;color:#6a737c;border-bottom:1px solid #e3e6e8;padding-bottom:12px;margin-bottom:14px}
+p{line-height:1.55}pre{background:#f6f6f6;border:1px solid #e3e6e8;border-radius:5px;padding:10px 12px;font:13px/1.5 Consolas,"DejaVu Sans Mono",monospace;overflow:auto}
+.tags span{display:inline-block;background:#e1ecf4;color:#39739d;font-size:12px;padding:3px 7px;border-radius:3px;margin-right:4px}
+.user{float:right;background:#e1ecf4;border-radius:4px;padding:7px 10px;font-size:12px;color:#6a737c;margin-top:10px}.user b{color:#0074cc;font-weight:normal}
+.ans{border-top:1px solid #e3e6e8;margin-top:28px;padding-top:6px}h2{font-size:19px;font-weight:normal}
+.ok{color:#2f6f44;font-size:13px;font-weight:bold}.comment{font-size:13px;color:#525960;border-top:1px solid #eef0f2;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="lab"><strong>Brightwell Lab.</strong> A copy of a programming question-and-answer site for the book <em>Reconnaissance</em>. Fictional site, lab data only.</div>
+<div class="top">Code<span>Answers</span></div>
+<main>
+<h1>nginx 502 Bad Gateway after upgrading to PHP 8.2</h1>
+<div class="info">Asked 18 Nov 2026 &nbsp;&middot;&nbsp; Viewed 214 times</div>
+<p>Since upgrading our portal server (portal.brightwell-logistics.co.uk) from PHP 8.1 to PHP 8.2 on Ubuntu 24.04, every page returns <b>502 Bad Gateway</b>. The nginx error log says <code>connect() failed (111: Connection refused) while connecting to upstream</code>.</p>
+<p>Here is my nginx config:</p>
+<pre>server {
+    listen 443 ssl;
+    server_name portal.brightwell-logistics.co.uk;
+    root /var/www/track/public;
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_pass 10.20.1.21:9000;    # php-fpm on app01
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+}</pre>
+<p>The database is on 10.20.1.30 and that still works from the command line. What am I missing?</p>
+<div class="tags"><span>nginx</span><span>php-fpm</span><span>php-8.2</span><span>ubuntu</span></div>
+<div class="user">asked by <b>tom_riley_dev</b><br>Developer, logistics, Leeds</div>
+<div style="clear:both"></div>
+<div class="ans">
+<h2>1 Answer</h2>
+<div class="ok">&#10003; Accepted</div>
+<p>After the upgrade the new PHP 8.2 FPM pool listens on a Unix socket, not on TCP port 9000. Check <code>listen =</code> in <code>/etc/php/8.2/fpm/pool.d/www.conf</code>, set it back to <code>10.20.1.21:9000</code>, allow your nginx server in <code>listen.allowed_clients</code> and restart <code>php8.2-fpm</code>.</p>
+<div class="comment">That was it, thanks! Changed <code>listen</code>, restarted php8.2-fpm and the portal is back. &ndash; <b style="color:#0074cc;font-weight:normal">tom_riley_dev</b> 18 Nov 2026</div>
+</div>
+</main>
+</body>
+</html>

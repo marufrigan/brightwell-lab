@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /staff/
+Disallow: /old-portal/
+Disallow: /backup/
+
+Sitemap: https://www.brightwell-logistics.co.uk/sitemap.xml

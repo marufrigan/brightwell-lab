@@ -7,7 +7,7 @@
       "https": true, "http": "redirect",
       "server": "Apache",
       "headers": {"Link": "<https://www.brightwell-logistics.co.uk/wp-json/>; rel=\"https://api.w.org/\""},
-      "page": "www.html"
+      "docroot": "www"
     },
     {
       "ip": "198.51.100.10",
@@ -50,7 +50,8 @@
       "server": "",
       "headers": {"X-AREQUESTID": "551x1043x1", "X-ASEN": "SEN-L19883045",
                   "Set-Cookie": "atlassian.xsrf.token=B8QN-2K4L-7JDE-W1PX_4c1f0e2b9a7d6c5e3f1a0b9c8d7e6f5a4b3c2d1e_lout; Path=/; Secure; SameSite=None"},
-      "page": "jira.html"
+      "page": "jira.html",
+      "pages": {"/servicedesk/customer/kb/view/2031617": "jira-kb-vpn.html"}
     },
     {
       "ip": "198.51.100.25",
@@ -68,7 +69,8 @@
       "https": false, "http": "serve",
       "server": "Apache/2.2.15 (CentOS)",
       "headers": {"X-Powered-By": "PHP/5.3.3"},
-      "page": "old.html"
+      "page": "old.html",
+      "pages": {"/admin/": "old-admin.html"}
     },
     {
       "ip": "198.51.100.66",
@@ -102,7 +104,15 @@
         ["brightwell-track-3.2.0-rc4.tar.gz", "2026-12-04 15:31", "48M"],
         ["deploy-notes.txt", "2026-12-04 15:40", "2.1K"],
         ["track-db-2026-12-01.sql.gz", "2026-12-01 23:05", "312M"]
-      ]
+      ],
+      "pages": {"/deploy-notes.txt": "files-deploy-notes.txt"}
+    },
+    {
+      "ip": "203.0.113.10",
+      "names": ["www.pennine-cloud.example", "pennine-cloud.example"],
+      "https": true, "http": "redirect",
+      "server": "nginx",
+      "docroot": "sites/www.pennine-cloud.example"
     }
   ]
 }

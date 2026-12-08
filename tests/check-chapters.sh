@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the key commands from Chapters 2 to 6 against a running lab and checks the key
+# Runs the key commands from Chapters 2 to 7 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
 
@@ -76,6 +76,24 @@ check "API asks for a key"          "401"                          "curl -sk -o 
 check "old site is HTTP only"       "Apache/2.2.15 (CentOS)"       "curl -sI http://old.$D/"
 check "old mail server answers"     "X-OWA-Version: 15.0.1497.2"   "curl -skIL https://198.51.100.25/"
 check "directory listing on files"  "track-db-2026-12-01.sql.gz"   "curl -s http://files.dev.$D/"
+
+echo; echo "== Chapter 7"
+S='https://search.example/search?q='
+CDX=https://web.archive.org/cdx/search/cdx
+check "search: everything indexed"  "21 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk\""
+check "search: not www"             "11 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk+-site%3Awww.brightwell-logistics.co.uk\""
+check "search: open directory"      "track-db-2026-12-01.sql.gz"   "curl -s \"${S}intitle%3A%22index+of%22+site%3Abrightwell-logistics.co.uk\""
+check "search: documents"           "4 results"                    "curl -s \"${S}site%3Abrightwell-logistics.co.uk+%28filetype%3Apdf+OR+filetype%3Adocx+OR+filetype%3Axlsx%29\""
+check "search: telling words"       "IT Induction Guide"           "curl -s \"${S}site%3Abrightwell-logistics.co.uk+%28password+OR+username+OR+%22internal+use+only%22%29\""
+check "search: blocked by robots"   "No information is available"  "curl -s \"${S}site%3Awww.brightwell-logistics.co.uk+inurl%3Astaff\""
+check "search: other websites"      "3 results"                    "curl -s \"${S}%22brightwell-logistics.co.uk%22+-site%3Abrightwell-logistics.co.uk\""
+check "robots.txt"                  "Disallow: /old-portal/"       "curl -s https://www.brightwell-logistics.co.uk/robots.txt"
+check "sitemap"                     "https://www.brightwell-logistics.co.uk/team.html" "curl -s https://www.brightwell-logistics.co.uk/sitemap.xml | grep -o '<loc>[^<]*' | cut -d '>' -f 2"
+check "Jira knowledge base article" "10443"                        "curl -s https://jira.$D/servicedesk/customer/kb/view/2031617"
+check "Q&A post"                    "fastcgi_pass 10.20.1.21:9000" "curl -s https://codeanswers.example/questions/88214/nginx-502-bad-gateway-after-upgrading-to-php-8-2"
+check "hosting case study"          "Exchange 2013"                "curl -s https://www.pennine-cloud.example/case-studies/brightwell-logistics"
+check "Wayback: every address"      "brightwell-wp-2019-06-10.zip 200" "curl -s \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\""
+check "Wayback: backup folder gone" "text/html 404"                "curl -s \"$CDX?url=www.$D/backup/&matchType=prefix&fl=timestamp,original,mimetype,statuscode,length\""
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

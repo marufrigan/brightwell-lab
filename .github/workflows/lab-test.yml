@@ -50,6 +50,8 @@ jobs:
             faketime '2027-01-12 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch5.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch6.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            faketime '2027-01-14 10:20:00' bash /home/kali/brightwell-lab/tests/capture-ch7.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -97,6 +99,25 @@ jobs:
           shot fig6-s2 https://dev.brightwell-logistics.co.uk/ dev.brightwell-logistics.co.uk 198.51.100.66
           shot fig6-s3 http://files.dev.brightwell-logistics.co.uk/ files.dev.brightwell-logistics.co.uk 198.51.100.70
           shot fig6-s4 https://198.51.100.25/ 198.51.100.25 198.51.100.25
+      - name: Screenshot the lab's search engine and the pages it finds (Chapter 7)
+        run: |
+          shot() {  # shot name url host ip height
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
+              --disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable --host-resolver-rules="MAP $3 $4" \
+              --window-size=880,$5 --screenshot=/tmp/$1.png "$2" 2>&1 | grep -v dbus || true
+            if [ -f /tmp/$1.png ]; then echo "@@PNG $1"; base64 -w0 /tmp/$1.png; echo; fi
+          }
+          q() { python3 -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(sys.argv[1]))' "$1"; }
+          S=search.example; L=https://search.example/search?q=
+          shot fig7-s1 "$L$(q 'site:brightwell-logistics.co.uk')" $S 192.0.2.80 1500
+          shot fig7-s2 "$L$(q 'site:brightwell-logistics.co.uk -site:www.brightwell-logistics.co.uk')" $S 192.0.2.80 1600
+          shot fig7-s3 "$L$(q 'intitle:"index of" site:brightwell-logistics.co.uk')" $S 192.0.2.80 600
+          shot fig7-s4 "$L$(q 'site:brightwell-logistics.co.uk (filetype:pdf OR filetype:docx OR filetype:xlsx)')" $S 192.0.2.80 900
+          shot fig7-s5 "$L$(q 'site:brightwell-logistics.co.uk (password OR username OR "internal use only")')" $S 192.0.2.80 1000
+          shot fig7-s6 https://jira.brightwell-logistics.co.uk/servicedesk/customer/kb/view/2031617 jira.brightwell-logistics.co.uk 198.51.100.22 760
+          shot fig7-s7 "$L$(q 'site:www.brightwell-logistics.co.uk inurl:staff')" $S 192.0.2.80 600
+          shot fig7-s8 "$L$(q '"brightwell-logistics.co.uk" -site:brightwell-logistics.co.uk')" $S 192.0.2.80 900
+          shot fig7-s9 https://codeanswers.example/questions/88214/nginx-502-bad-gateway-after-upgrading-to-php-8-2 codeanswers.example 192.0.2.80 1300
       - name: Show lab log and listening sockets
         if: always()
         run: |
