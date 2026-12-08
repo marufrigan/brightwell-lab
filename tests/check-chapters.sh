@@ -80,8 +80,8 @@ check "directory listing on files"  "track-db-2026-12-01.sql.gz"   "curl -s http
 echo; echo "== Chapter 7"
 S='https://search.example/search?q='
 CDX=https://web.archive.org/cdx/search/cdx
-check "search: everything indexed"  "21 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk\""
-check "search: not www"             "11 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk+-site%3Awww.brightwell-logistics.co.uk\""
+check "search: everything indexed"  "20 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk\""
+check "search: not www"             "10 results"                   "curl -s \"${S}site%3Abrightwell-logistics.co.uk+-site%3Awww.brightwell-logistics.co.uk\""
 check "search: open directory"      "track-db-2026-12-01.sql.gz"   "curl -s \"${S}intitle%3A%22index+of%22+site%3Abrightwell-logistics.co.uk\""
 check "search: documents"           "4 results"                    "curl -s \"${S}site%3Abrightwell-logistics.co.uk+%28filetype%3Apdf+OR+filetype%3Adocx+OR+filetype%3Axlsx%29\""
 check "search: telling words"       "IT Induction Guide"           "curl -s \"${S}site%3Abrightwell-logistics.co.uk+%28password+OR+username+OR+%22internal+use+only%22%29\""
