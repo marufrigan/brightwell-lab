@@ -81,5 +81,5 @@ run "$WS" "curl -s $W/robots.txt"
 run "$WS" "curl -s $W/sitemap.xml | grep -o '<loc>[^<]*' | cut -d '>' -f 2"
 fig fig7-r2
 run "$WS" "curl -s \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" | tee web/real-wayback.txt" \
-  "for i in 1 2 3 4; do curl -s --max-time 90 \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" -o web/real-wayback.txt && break; sleep 30; done; cat web/real-wayback.txt"
+  "for i in 1 2 3 4; do curl -s --max-time 90 \"$CDX?url=$D&matchType=domain&fl=timestamp,original,statuscode&collapse=urlkey\" -o web/real-wayback.txt && ! grep -q '<html' web/real-wayback.txt && break; sleep 60; done; cat web/real-wayback.txt"
 run "$WS" "wc -l < web/real-wayback.txt"
