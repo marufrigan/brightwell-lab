@@ -39,8 +39,9 @@ comm -13 people/emails-team.txt people/emails-hunter.txt
 jq '.data.emails[] | select(.value | startswith("james.")) | {position, verification, sources: [.sources[] | {uri, last_seen_on, still_on_page}]}' people/hunter.json
 jq -r '.data.emails[] | select(.value | startswith("r.")) | "\(.first_name) \(.last_name), \(.position): \(.verification.status) on \(.verification.date)"' people/hunter.json
 
-# 9.10 Turn names into usernames (install: sudo apt install username-anarchy,
-#       or git clone https://github.com/urbanadventurer/username-anarchy and run with ruby)
+# 9.10 Turn names into usernames
+git clone https://github.com/urbanadventurer/username-anarchy ~/tools/username-anarchy
+sudo ln -s ~/tools/username-anarchy/username-anarchy /usr/local/bin/username-anarchy
 grep -vE 'Shah|Hartley' people/linkedin-names.txt > people/names-new.txt
 cat people/names-new.txt
 username-anarchy -i people/names-new.txt | head -22
