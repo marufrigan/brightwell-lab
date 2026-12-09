@@ -54,9 +54,15 @@ remove_addresses() {
 make_certs() {
   local d="$STATE/certs"
   mkdir -p "$d"
+  # Python 3.13 and later check certificates strictly (theHarvester in Chapter 9 fails otherwise):
+  # the CA needs a key usage extension. Older labs made the CA without one, so start again.
+  if [ -f "$d/ca.crt" ] && ! openssl x509 -in "$d/ca.crt" -noout -text 2>/dev/null | grep -q 'Certificate Sign'; then
+    rm -f "$d"/*.crt "$d"/*.key "$d"/*.csr "$d"/*.ext "$d"/*.srl
+  fi
   if [ ! -f "$d/ca.crt" ]; then
     openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Brightwell Lab Root CA" \
-      -keyout "$d/ca.key" -out "$d/ca.crt" >/dev/null 2>&1
+      -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+      -addext "subjectKeyIdentifier=hash" -keyout "$d/ca.key" -out "$d/ca.crt" >/dev/null 2>&1
   fi
   # Re-issue the server certificate if it predates a stand-in (the passive DNS services were added
   # for Chapter 6, the search engine and the Wayback Machine for Chapter 7, Hunter for Chapter 9).
@@ -66,7 +72,7 @@ make_certs() {
   if [ ! -f "$d/server.crt" ]; then
     openssl req -newkey rsa:2048 -nodes -subj "/CN=rdap.nominet.uk" \
       -keyout "$d/server.key" -out "$d/server.csr" >/dev/null 2>&1
-    printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org,DNS:crt.sh,%s\n' \
+    printf 'subjectAltName=DNS:rdap.nominet.uk,DNS:rdap.db.ripe.net,DNS:data.iana.org,DNS:crt.sh,%s\nauthorityKeyIdentifier=keyid,issuer\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' \
       'DNS:api.hackertarget.com,DNS:anubisdb.com,DNS:crt.name,DNS:recon.cloud,DNS:scanmalware.com,DNS:api.subdomain.center,DNS:certificatedetails.com,DNS:api.driftnet.io,DNS:leakix.net,DNS:www.reconeer.com,DNS:ctl.shodan.io,DNS:api.sub.md,DNS:search.example,DNS:web.archive.org,DNS:codeanswers.example,DNS:forum.firewall-users.example,DNS:api.hunter.io' > "$d/san.ext"
     openssl x509 -req -in "$d/server.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
       -days 825 -extfile "$d/san.ext" -out "$d/server.crt" >/dev/null 2>&1
@@ -82,7 +88,7 @@ make_web_certs() {   # one certificate for each Brightwell website, signed by th
     [ -f "$d/web-$ip.crt" ] && continue
     openssl req -newkey rsa:2048 -nodes -subj "/CN=${names%%,*}" \
       -keyout "$d/web-$ip.key" -out "$d/web-$ip.csr" >/dev/null 2>&1
-    printf 'subjectAltName=%s\n' "$(sed 's/[^,]*/DNS:&/g' <<< "$names")" > "$d/web-$ip.ext"
+    printf 'subjectAltName=%s\nauthorityKeyIdentifier=keyid,issuer\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' "$(sed 's/[^,]*/DNS:&/g' <<< "$names")" > "$d/web-$ip.ext"
     openssl x509 -req -in "$d/web-$ip.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
       -days 825 -extfile "$d/web-$ip.ext" -out "$d/web-$ip.crt" >/dev/null 2>&1
   done < <(python3 -c 'import json, sys

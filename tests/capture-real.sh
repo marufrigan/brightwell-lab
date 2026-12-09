@@ -90,4 +90,4 @@ run "$WS" "curl -s https://internetdb.shodan.io/192.0.2.1" "curl -s https://inte
 
 # Chapter 9. theHarvester with two free sources, against the real domain.
 fig fig9-r1
-run "$WS" "theHarvester -d $D -b crtsh,hackertarget"
+run "$WS" "theHarvester -d $D -b crtsh,hackertarget" "theHarvester -d $D -b crtsh,hackertarget | sed -e '/^\\*/d' -e '/^Read proxies/d'"

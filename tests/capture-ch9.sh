@@ -19,7 +19,8 @@ run "$WS" "cat people/team.csv"
 
 # 9.4 theHarvester with free sources
 fig fig9-3
-run "$WS" "theHarvester -d $D -b crtsh,hackertarget"
+NB="sed -e '/^\\*/d' -e '/^Read proxies/d'"   # the figures leave out theHarvester's start-up banner
+run "$WS" "theHarvester -d $D -b crtsh,hackertarget" "theHarvester -d $D -b crtsh,hackertarget | $NB"
 
 # 9.6 Give theHarvester a Hunter key
 fig fig9-4
@@ -28,7 +29,7 @@ run "~" "cp /etc/theHarvester/api-keys.yaml ~/.theHarvester/"
 run "~" "sed -i '/^  hunter:/{n;s/key:.*/key: YOUR_HUNTER_KEY/}' ~/.theHarvester/api-keys.yaml" "sed -i '/^  hunter:/{n;s/key:.*/key: lab-key/}' ~/.theHarvester/api-keys.yaml"
 run "~" "grep -A1 '^  hunter:' ~/.theHarvester/api-keys.yaml" "grep -A1 '^  hunter:' ~/.theHarvester/api-keys.yaml | sed 's/lab-key/YOUR_HUNTER_KEY/'"
 fig fig9-5
-run "$WS" "theHarvester -d $D -b hunter"
+run "$WS" "theHarvester -d $D -b hunter" "theHarvester -d $D -b hunter | $NB"
 
 # 9.7 Ask Hunter directly
 fig fig9-6
@@ -54,24 +55,3 @@ run "$WS" "wc -l < people/emails-all.txt"
 run "$WS" "grep -Ev '^(info|careers|accounts|it)@' people/emails-all.txt | cut -d @ -f 1 > people/usernames.txt"
 run "$WS" "cat people/usernames.txt"
 
-# Probe only (not a figure): what Kali ships
-fig probe9
-run "~" "diag" 'cat > /tmp/diag.py <<'\''EOF'\''
-import asyncio, ssl, sys
-import certifi, aiohttp
-print("python", sys.executable, sys.version.split()[0])
-print("certifi", certifi.__file__, certifi.where())
-async def m():
-    for u in ["https://crt.sh/?q=%25.brightwell-logistics.co.uk&exclude=expired&deduplicate=Y&output=json",
-              "https://api.hunter.io/v2/account?api_key=x"]:
-        try:
-            async with aiohttp.ClientSession() as s:
-                async with s.get(u, ssl=ssl.create_default_context(cafile=certifi.where())) as r:
-                    print(u[:40], r.status, r.headers.get("Content-Type"), (await r.text())[:60])
-        except Exception as e:
-            print(u[:40], "ERROR", repr(e))
-asyncio.run(m())
-EOF
-PY=$(head -1 "$(command -v theHarvester)" | sed '\''s/^#! *//'\''); echo "launcher: $(head -1 "$(command -v theHarvester)")"
-$PY /tmp/diag.py; dpkg -L theharvester | grep -m5 -iE "certifi|venv|site-packages|dist-packages"; grep -c "Brightwell Lab Root CA" /etc/ssl/certs/ca-certificates.crt; ls -l "$($PY -c '\''import certifi;print(certifi.where())'\'')"
-'
