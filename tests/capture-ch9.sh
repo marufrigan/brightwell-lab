@@ -67,7 +67,5 @@ fig fig9-11
 run "$WS" "sort -u people/emails-team.txt people/emails-hunter.txt > people/emails-all.txt"
 run "$WS" "wc -l < people/emails-all.txt"
 run "$WS" "grep -Ev '^(info|careers|accounts|it)@' people/emails-all.txt | cut -d @ -f 1 > people/usernames.txt"
-run "$WS" "sed -E 's/ /./' people/names-new.txt | tr 'A-Z' 'a-z' >> people/usernames.txt" "sed -E 's/ /./' people/names-new.txt | tr 'A-Z' 'a-z' >> people/usernames.txt"
-run "$WS" "sort -u people/usernames.txt -o people/usernames.txt" "sort -u people/usernames.txt -o people/usernames.txt"
 run "$WS" "cat people/usernames.txt"
 
