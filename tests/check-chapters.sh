@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the key commands from Chapters 2 to 7 against a running lab and checks the key
+# Runs the key commands from Chapters 2 to 9 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -106,6 +106,15 @@ check "Shodan: old Apache"          "2.2.15"                       "zcat $I/shod
 check "Shodan: Jira"                "Atlassian Jira"               "zcat $I/shodan-brightwell.json.gz | jq -r 'select(.ip_str == \"198.51.100.22\") | .product'"
 check "Censys file: 12 hosts"       "12"                           "jq length $I/censys-brightwell.json"
 check "Censys: SSH on dev"          "198.51.100.66 22 SSH"         "jq -r '.[] | .ip as \$ip | .services[] | \"\\(\$ip) \\(.port) \\(.protocol)\"' $I/censys-brightwell.json"
+
+echo; echo "== Chapter 9"
+H="https://api.hunter.io/v2/domain-search?domain=$D&api_key=lab-key"
+check "team page: 8 addresses"      "8"                            "curl -s https://www.$D/team.html | grep -Eo '[a-z0-9._-]+@$D' | sort -u | wc -l"
+check "Hunter: email pattern"       "{first}.{last}"               "curl -s \"$H\" | jq -r .data.pattern"
+check "Hunter: 10 addresses"        "10"                           "curl -s \"$H\" | jq .meta.results"
+check "Hunter: leaver still valid"  "valid"                        "curl -s \"$H\" | jq -r '.data.emails[] | select(.value | startswith(\"james.\")) | .verification.status'"
+check "Hunter: free limit"          "pagination_error"             "curl -s \"$H&limit=20\""
+check "Hunter: needs a key"         "no_valid_api_key"             "curl -s \"https://api.hunter.io/v2/domain-search?domain=$D\""
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

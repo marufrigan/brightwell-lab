@@ -87,3 +87,7 @@ run "$WS" "wc -l < web/real-wayback.txt"
 fig fig8-r1
 run "$WS" "curl -s https://internetdb.shodan.io/185.199.108.153 | jq '{ip, ports, cpes, tags, hostnames: (.hostnames | length)}'"
 run "$WS" "curl -s https://internetdb.shodan.io/192.0.2.1" "curl -s https://internetdb.shodan.io/192.0.2.1; echo"
+
+# Chapter 9. theHarvester with two free sources, against the real domain.
+fig fig9-r1
+run "$WS" "theHarvester -d $D -b crtsh,hackertarget"

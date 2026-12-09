@@ -13,6 +13,7 @@ Runs, on lab-only addresses:
     lab address, for the live-host checks in Chapter 6
   * a search engine (search.example), a copy of the Wayback Machine's CDX API (web.archive.org)
     and the other websites that mention Brightwell, for Chapter 7
+  * a Hunter.io API stand-in (api.hunter.io) that knows Brightwell's email addresses, for Chapter 9
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -366,6 +367,8 @@ class RdapHandler(BaseHTTPRequestHandler):
             return search_page(self)
         if host == "web.archive.org":
             return wayback(self)
+        if host == "api.hunter.io":
+            return hunter(self)
         if host in STATIC_HOSTS:
             return serve_static(self, os.path.join(WEB_DIR, "sites", host), path)
         with open(os.path.join(DATA, "rdap.json")) as f:
@@ -499,6 +502,8 @@ def passive(h, host):
     if host == "api.hackertarget.com" and u.path.startswith("/hostsearch"):
         rows = lookup("hackertarget", (qs.get("q") or [""])[0])
         body, ctype = ("\n".join(f"{n},{ip}" for n, ip in rows) if rows else "error check your search parameter"), "text/plain"
+    elif host == "api.hackertarget.com" and u.path.startswith("/reversedns"):
+        body, ctype = "No PTR records found", "text/plain"   # theHarvester asks for this too (Chapter 9)
     elif host == "anubisdb.com" and u.path.startswith("/anubis/subdomains/"):
         body, ctype = json.dumps(lookup("anubis", u.path.rsplit("/", 1)[1])), "application/json"
     elif host in ("crt.name", "certificatedetails.com", "api.sub.md"):
@@ -524,6 +529,57 @@ def passive(h, host):
     h.send_header("Content-Length", str(len(raw)))
     h.end_headers()
     h.wfile.write(raw)
+
+
+# --------------------------------------------------------------------------- Hunter.io stand-in
+# Chapter 9. Answers the Hunter API v2 calls that theHarvester and curl make (account, domain-search,
+# email-count) in Hunter's own JSON format, from lab/data/hunter.json. Any API key works, and the
+# account is on the Free plan, so domain searches return at most 10 addresses, as on the real service.
+def hunter(h):
+    with open(os.path.join(DATA, "hunter.json")) as f:
+        data = json.load(f)
+    u = urlsplit(h.path)
+    qs = {k: v[0] for k, v in parse_qs(u.query).items()}
+
+    def reply(code, obj):
+        body = (json.dumps(obj, indent=2) + "\n").encode()
+        h.send_response(code)
+        h.send_header("Content-Type", "application/json; charset=utf-8")
+        h.send_header("Content-Length", str(len(body)))
+        h.end_headers()
+        h.wfile.write(body)
+
+    def error(code, eid, details):
+        reply(code, {"errors": [{"id": eid, "code": code, "details": details}]})
+
+    domain = (qs.get("domain") or "").lower().strip(".")
+    if u.path == "/v2/email-count":
+        emails = data["domains"].get(domain, {}).get("emails", [])
+        personal = sum(e["type"] == "personal" for e in emails)
+        return reply(200, {"data": {"total": len(emails), "personal_emails": personal, "generic_emails": len(emails) - personal},
+                           "meta": {"params": {"domain": domain or None, "company": None, "type": None}}})
+    if u.path not in ("/v2/account", "/v2/domain-search"):
+        return error(404, "not_found", "This endpoint does not exist")
+    if not qs.get("api_key"):
+        return error(401, "no_valid_api_key", "No valid API key was passed in the request")
+    if u.path == "/v2/account":
+        return reply(200, {"data": data["account"]})
+    if not domain:
+        return error(400, "wrong_params", "You are missing the domain or the company parameter")
+    try:
+        limit, offset = int(qs.get("limit", 10)), int(qs.get("offset", 0))
+    except ValueError:
+        return error(400, "wrong_params", "limit and offset must be numbers")
+    if limit + offset > 10:
+        return error(400, "pagination_error", "You're limited to 10 email addresses per domain. Upgrade your plan to get more results.")
+    d = data["domains"].get(domain, {"organization": None, "pattern": None, "accept_all": False, "disposable": False,
+                                     "webmail": False, "linked_domains": [], "emails": []})
+    emails = [e for e in d["emails"] if not qs.get("type") or e["type"] == qs["type"]]
+    out = {k: v for k, v in d.items() if k != "emails"}
+    out = {"domain": domain, **out, "emails": emails[offset:offset + limit]}
+    return reply(200, {"data": out, "meta": {"results": len(emails), "limit": limit, "offset": offset,
+                                             "params": {"domain": domain, "company": None, "type": qs.get("type"),
+                                                        "seniority": None, "department": None}}})
 
 
 # --------------------------------------------------------------------------- search engine stand-in

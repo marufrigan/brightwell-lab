@@ -22,6 +22,7 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | HTTPS | 192.0.2.80:443 | `rdap.nominet.uk`, `rdap.db.ripe.net`, `data.iana.org`, `crt.sh`, and the passive DNS services Subfinder asks by default (`api.hackertarget.com`, `anubisdb.com` and others) |
 | Web servers | 198.51.100.x, 203.0.113.24 | Brightwell's own websites: portal, Jira, VPN, dev, staging and more, each on its own address (`lab/data/web.json`) |
 | Search | 192.0.2.80:443 | `search.example`, a small search engine with a fixed index of what a real one would have found about Brightwell (Chapter 7), a copy of the Wayback Machine's CDX API (`web.archive.org`), and two other websites that mention Brightwell |
+| People | 192.0.2.80:443 | `api.hunter.io`, the Hunter.io API (Chapter 9): the email addresses Hunter knows for Brightwell, on a Free plan. Any API key works. |
 
 ## Requirements
 
@@ -38,6 +39,8 @@ Chapter 8 installs the Shodan command-line tool with `pipx install shodan` and w
 `lab/data/internet-scans/`: a Shodan results file (the format `shodan download` produces) and Censys host
 records for Brightwell's two address ranges, as they stood on Friday 15 January 2027. These files need no
 account and no running lab. `lab/data/make_internet.py` rebuilds them.
+Chapter 9 uses theHarvester (pre-installed on Kali; otherwise `sudo apt install theharvester`). Its Hunter
+source reads `lab/data/hunter.json`, which `lab/data/make_hunter.py` rebuilds. Every person in it is fictional.
 
 ## Use
 
