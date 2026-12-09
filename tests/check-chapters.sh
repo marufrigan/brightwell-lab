@@ -115,6 +115,8 @@ check "Hunter: 10 addresses"        "10"                           "curl -s \"$H
 check "Hunter: leaver still valid"  "valid"                        "curl -s \"$H\" | jq -r '.data.emails[] | select(.value | startswith(\"james.\")) | .verification.status'"
 check "Hunter: free limit"          "pagination_error"             "curl -s \"$H&limit=20\""
 check "Python trusts the lab CA"     "\"total\": 10"                "python3 -c \"import urllib.request; print(urllib.request.urlopen('https://api.hunter.io/v2/email-count?domain=$D').read().decode())\""
+check "LinkedIn dork: 4 profiles"    "4 results"                   "curl -s \"https://search.example/search?q=site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\""
+check "LinkedIn: finds Lucy Fenwick" "Lucy Fenwick"                "curl -s \"https://search.example/search?q=site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\""
 check "Hunter: needs a key"         "no_valid_api_key"             "curl -s \"https://api.hunter.io/v2/domain-search?domain=$D\""
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

@@ -12,6 +12,11 @@ grep -Eo '[a-z0-9._-]+@brightwell-logistics.co.uk' people/team.html | sort -u | 
 grep -o '<h3>[^<]*</h3><div class="muted">[^<]*' people/team.html | sed -e 's/<h3>//' -e 's/<\/h3><div class="muted">/,/' > people/team.csv
 cat people/team.csv
 
+# 9.3 Names from LinkedIn, through the lab search engine
+S='https://search.example/search?q='
+curl -s "${S}site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text"
+curl -s "${S}site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text" | grep ' | LinkedIn' | sed 's/ - .*//' | sort -u | tee people/linkedin-names.txt
+
 # 9.4 theHarvester with free sources
 theHarvester -d $D -b crtsh,hackertarget
 
@@ -34,7 +39,13 @@ comm -13 people/emails-team.txt people/emails-hunter.txt
 jq '.data.emails[] | select(.value | startswith("james.")) | {position, verification, sources: [.sources[] | {uri, last_seen_on, still_on_page}]}' people/hunter.json
 jq -r '.data.emails[] | select(.value | startswith("r.")) | "\(.first_name) \(.last_name), \(.position): \(.verification.status) on \(.verification.date)"' people/hunter.json
 
-# 9.9 The people list
+# 9.10 Turn names into usernames (install: sudo apt install username-anarchy,
+#       or git clone https://github.com/urbanadventurer/username-anarchy and run with ruby)
+grep -vE 'Shah|Hartley' people/linkedin-names.txt > people/names-new.txt
+cat people/names-new.txt
+username-anarchy -i people/names-new.txt | head -22
+
+# 9.11 The people list
 sort -u people/emails-team.txt people/emails-hunter.txt > people/emails-all.txt
 wc -l < people/emails-all.txt
 grep -Ev '^(info|careers|accounts|it)@' people/emails-all.txt | cut -d @ -f 1 > people/usernames.txt

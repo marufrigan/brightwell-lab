@@ -689,9 +689,31 @@ def crumb(url):
     return f"<b>{html.escape(u.scheme)}://{html.escape(u.hostname or '')}</b>{tail}"
 
 
+def search_text(q):
+    """A plain-text version of the results, for curl in a terminal (add output=text)."""
+    rows, clauses = run_search(q)
+    if not rows:
+        return f"Your search - {q} - did not match any documents.\n"
+    out = [f"{len(rows)} result{'s' if len(rows) != 1 else ''}", ""]
+    for pg in rows:
+        out.append(pg["title"])
+        out.append(pg["url"] + (f"  ({pg['date']})" if pg.get("date") else ""))
+        out.append("No information is available for this page." if pg.get("blocked") else pg["snippet"])
+        out.append("")
+    return "\n".join(out) + "\n"
+
+
 def search_page(h):
     qs = parse_qs(urlsplit(h.path).query)
     q = (qs.get("q") or [""])[0]
+    if (qs.get("output") or [""])[0] == "text":
+        body = search_text(q).encode()
+        h.send_response(200)
+        h.send_header("Content-Type", "text/plain; charset=utf-8")
+        h.send_header("Content-Length", str(len(body)))
+        h.end_headers()
+        h.wfile.write(body)
+        return
     e = html.escape
     parts = [f"<!DOCTYPE html><html lang='en-GB'><head><meta charset='utf-8'><title>{e(q) + ' - ' if q else ''}Lab Search</title>"
              f"<style>{SEARCH_STYLE}</style></head><body>",

@@ -17,6 +17,14 @@ fig fig9-2
 run "$WS" "grep -o '<h3>[^<]*</h3><div class=\"muted\">[^<]*' people/team.html | sed -e 's/<h3>//' -e 's/<\\/h3><div class=\"muted\">/,/' > people/team.csv"
 run "$WS" "cat people/team.csv"
 
+# 9.3 Step 2: names from LinkedIn (via the search engine)
+fig fig9-li
+S='https://search.example/search?q='
+run "$WS" "curl -s \"${S}site:linkedin.com+%22Brightwell+Logistics%22&output=text\"" "curl -s \"${S}site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\""
+fig fig9-li2
+run "$WS" "curl -s \"${S}site:linkedin.com+%22Brightwell+Logistics%22&output=text\" | grep ' | LinkedIn' | sed 's/ - .*//' | sort -u | tee people/linkedin-names.txt" \
+  "curl -s \"${S}site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\" | grep ' | LinkedIn' | sed 's/ - .*//' | sort -u | tee people/linkedin-names.txt"
+
 # 9.4 theHarvester with free sources
 fig fig9-3
 NB="sed -e '/^\\*/d' -e '/^Read proxies/d'"   # the figures leave out theHarvester's start-up banner
@@ -48,10 +56,18 @@ run "$WS" "jq '.data.emails[] | select(.value | startswith(\"james.\")) | {posit
 fig fig9-10
 run "$WS" "jq -r '.data.emails[] | select(.value | startswith(\"r.\")) | \"\\(.first_name) \\(.last_name), \\(.position): \\(.verification.status) on \\(.verification.date)\"' people/hunter.json"
 
+# 9.10 Step 7: turn names into usernames
+fig fig9-ua
+run "$WS" "grep -vE 'Shah|Hartley' people/linkedin-names.txt > people/names-new.txt" "grep -vE 'Shah|Hartley' people/linkedin-names.txt > people/names-new.txt"
+run "$WS" "cat people/names-new.txt" "cat people/names-new.txt"
+run "$WS" "username-anarchy -i people/names-new.txt | head -22" "ruby /opt/username-anarchy/username-anarchy -i people/names-new.txt 2>/dev/null | head -22"
+
 # 9.9 The people list
 fig fig9-11
 run "$WS" "sort -u people/emails-team.txt people/emails-hunter.txt > people/emails-all.txt"
 run "$WS" "wc -l < people/emails-all.txt"
 run "$WS" "grep -Ev '^(info|careers|accounts|it)@' people/emails-all.txt | cut -d @ -f 1 > people/usernames.txt"
+run "$WS" "sed -E 's/ /./' people/names-new.txt | tr 'A-Z' 'a-z' >> people/usernames.txt" "sed -E 's/ /./' people/names-new.txt | tr 'A-Z' 'a-z' >> people/usernames.txt"
+run "$WS" "sort -u people/usernames.txt -o people/usernames.txt" "sort -u people/usernames.txt -o people/usernames.txt"
 run "$WS" "cat people/usernames.txt"
 

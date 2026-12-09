@@ -39,8 +39,10 @@ Chapter 8 installs the Shodan command-line tool with `pipx install shodan` and w
 `lab/data/internet-scans/`: a Shodan results file (the format `shodan download` produces) and Censys host
 records for Brightwell's two address ranges, as they stood on Friday 15 January 2027. These files need no
 account and no running lab. `lab/data/make_internet.py` rebuilds them.
-Chapter 9 uses theHarvester (pre-installed on Kali; otherwise `sudo apt install theharvester`). Its Hunter
-source reads `lab/data/hunter.json`, which `lab/data/make_hunter.py` rebuilds. Every person in it is fictional.
+Chapter 9 uses theHarvester (pre-installed on Kali; otherwise `sudo apt install theharvester`) and
+username-anarchy (`git clone https://github.com/urbanadventurer/username-anarchy`, run with `ruby`). Its Hunter
+source reads `lab/data/hunter.json`, and the search engine now answers a LinkedIn dork from `lab/data/search.json`
+(`&output=text` gives plain text). `lab/data/make_hunter.py` rebuilds the Hunter data. Every person is fictional.
 
 ## Use
 
