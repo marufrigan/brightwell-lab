@@ -56,4 +56,22 @@ run "$WS" "cat people/usernames.txt"
 
 # Probe only (not a figure): what Kali ships
 fig probe9
-run "~" "ls /etc/theHarvester; theHarvester -h | head -40"
+run "~" "diag" 'cat > /tmp/diag.py <<'\''EOF'\''
+import asyncio, ssl, sys
+import certifi, aiohttp
+print("python", sys.executable, sys.version.split()[0])
+print("certifi", certifi.__file__, certifi.where())
+async def m():
+    for u in ["https://crt.sh/?q=%25.brightwell-logistics.co.uk&exclude=expired&deduplicate=Y&output=json",
+              "https://api.hunter.io/v2/account?api_key=x"]:
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.get(u, ssl=ssl.create_default_context(cafile=certifi.where())) as r:
+                    print(u[:40], r.status, r.headers.get("Content-Type"), (await r.text())[:60])
+        except Exception as e:
+            print(u[:40], "ERROR", repr(e))
+asyncio.run(m())
+EOF
+PY=$(head -1 "$(command -v theHarvester)" | sed '\''s/^#! *//'\''); echo "launcher: $(head -1 "$(command -v theHarvester)")"
+$PY /tmp/diag.py; dpkg -L theharvester | grep -m5 -iE "certifi|venv|site-packages|dist-packages"; grep -c "Brightwell Lab Root CA" /etc/ssl/certs/ca-certificates.crt; ls -l "$($PY -c '\''import certifi;print(certifi.where())'\'')"
+'
