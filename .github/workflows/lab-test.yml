@@ -20,7 +20,8 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
-            golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git
+            golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
+            wget file libimage-exiftool-perl bsdextrautils
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -57,6 +58,8 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch8.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch9.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            faketime '2027-01-19 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch10.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt

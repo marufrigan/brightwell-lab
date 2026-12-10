@@ -823,7 +823,10 @@ def wayback(h):
 # Static pages from web/sites/<host>/.
 STATIC_HOSTS = ("codeanswers.example", "forum.firewall-users.example")
 CTYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".txt": "text/plain; charset=utf-8",
-          ".xml": "application/xml", ".pdf": "application/pdf", ".png": "image/png"}
+          ".xml": "application/xml", ".pdf": "application/pdf", ".png": "image/png",
+          ".jpg": "image/jpeg",
+          ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 
 
 def static_file(root, path):

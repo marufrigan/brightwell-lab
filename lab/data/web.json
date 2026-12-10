@@ -70,7 +70,10 @@
       "server": "Apache/2.2.15 (CentOS)",
       "headers": {"X-Powered-By": "PHP/5.3.3"},
       "page": "old.html",
-      "pages": {"/admin/": "old-admin.html"}
+      "pages": {"/admin/": "old-admin.html",
+              "/docs/Driver-Handbook-2016.pdf": "old-docs/Driver-Handbook-2016.pdf",
+              "/docs/IT-Induction-Guide.docx": "old-docs/IT-Induction-Guide.docx",
+              "/docs/haulage-rates-2019.xlsx": "old-docs/haulage-rates-2019.xlsx"}
     },
     {
       "ip": "198.51.100.66",

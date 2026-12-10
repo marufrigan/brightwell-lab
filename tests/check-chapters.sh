@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the key commands from Chapters 2 to 9 against a running lab and checks the key
+# Runs the key commands from Chapters 2 to 10 against a running lab and checks the key
 # values the book explains. Start the lab first: sudo ./lab.sh start
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -118,6 +118,18 @@ check "Python trusts the lab CA"     "\"total\": 10"                "python3 -c 
 check "LinkedIn dork: 4 profiles"    "4 results"                   "curl -s \"https://search.example/search?q=site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\""
 check "LinkedIn: finds Lucy Fenwick" "Lucy Fenwick"                "curl -s \"https://search.example/search?q=site%3Alinkedin.com+%22Brightwell+Logistics%22&output=text\""
 check "Hunter: needs a key"         "no_valid_api_key"             "curl -s \"https://api.hunter.io/v2/domain-search?domain=$D\""
+
+echo; echo "== Chapter 10"
+O="http://old.$D/docs"
+check "old: handbook served"        "application/pdf"              "curl -s -o /dev/null -w '%{content_type}' $O/Driver-Handbook-2016.pdf"
+check "old: induction guide served" "wordprocessingml"             "curl -s -o /dev/null -w '%{content_type}' $O/IT-Induction-Guide.docx"
+check "old: rates sheet served"     "spreadsheetml"                "curl -s -o /dev/null -w '%{content_type}' $O/haulage-rates-2019.xlsx"
+check "careers page: depot photo"   "wakefield-depot.jpg"          "curl -s https://www.$D/careers.html"
+check "depot photo served"          "image/jpeg"                   "curl -s -o /dev/null -w '%{content_type}' https://www.$D/assets/wakefield-depot.jpg"
+if command -v exiftool >/dev/null; then
+  check "induction: author g.cole"  "g.cole"                       "curl -s $O/IT-Induction-Guide.docx | exiftool -Creator -"
+  check "rates: hidden sheet name"  "Margins"                      "curl -s $O/haulage-rates-2019.xlsx | exiftool -TitlesOfParts -"
+fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

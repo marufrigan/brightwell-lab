@@ -91,3 +91,9 @@ run "$WS" "curl -s https://internetdb.shodan.io/192.0.2.1" "curl -s https://inte
 # Chapter 9. theHarvester with two free sources, against the real domain.
 fig fig9-r1
 run "$WS" "theHarvester -d $D -b crtsh,hackertarget" "theHarvester -d $D -b crtsh,hackertarget | sed -e '/^\\*/d' -e '/^Read proxies/d'"
+
+# Chapter 10. The brochure on the real training website: a public file the site invites visitors to read.
+fig fig10-r1
+mkdir -p "$WS/docs"
+run "$WS" "curl -s https://www.$D/downloads/Brightwell-Services-Brochure-2026.pdf -o docs/real-brochure.pdf"
+run "$WS" "exiftool -Author -Creator -CreateDate -Comments docs/real-brochure.pdf"
