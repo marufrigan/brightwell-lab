@@ -6,7 +6,7 @@ cd ~/recon/brightwell
 mkdir -p notes docs
 D=brightwell-logistics.co.uk
 
-# 10.3 Is ExifTool installed? (sudo apt install -y libimage-exiftool-perl if not)
+# 10.3 Is ExifTool installed? (sudo apt install -y libimage-exiftool-perl libarchive-zip-perl if not)
 exiftool -ver
 
 # 10.4 Step 1: download the documents found in Chapter 7
