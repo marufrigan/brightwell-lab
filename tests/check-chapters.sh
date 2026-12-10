@@ -127,8 +127,8 @@ check "old: rates sheet served"     "spreadsheetml"                "curl -s -o /
 check "careers page: depot photo"   "wakefield-depot.jpg"          "curl -s https://www.$D/careers.html"
 check "depot photo served"          "image/jpeg"                   "curl -s -o /dev/null -w '%{content_type}' https://www.$D/assets/wakefield-depot.jpg"
 if command -v exiftool >/dev/null; then
-  check "induction: author g.cole"  "g.cole"                       "curl -s $O/IT-Induction-Guide.docx | exiftool -Creator -"
-  check "rates: hidden sheet name"  "Margins"                      "curl -s $O/haulage-rates-2019.xlsx | exiftool -TitlesOfParts -"
+  check "induction: author g.cole"  "g.cole"                       "curl -s $O/IT-Induction-Guide.docx -o /tmp/ch10.docx && exiftool -Creator /tmp/ch10.docx"
+  check "rates: hidden sheet name"  "Margins"                      "curl -s $O/haulage-rates-2019.xlsx -o /tmp/ch10.xlsx && exiftool -TitlesOfParts /tmp/ch10.xlsx"
 fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
