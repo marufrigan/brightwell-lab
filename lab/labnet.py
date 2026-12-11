@@ -14,6 +14,8 @@ Runs, on lab-only addresses:
   * a search engine (search.example), a copy of the Wayback Machine's CDX API (web.archive.org)
     and the other websites that mention Brightwell, for Chapter 7
   * a Hunter.io API stand-in (api.hunter.io) that knows Brightwell's email addresses, for Chapter 9
+  * a code hosting site (codehub.example) with its API (api.codehub.example), standing in for
+    GitHub, for Chapter 11
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -369,6 +371,8 @@ class RdapHandler(BaseHTTPRequestHandler):
             return wayback(self)
         if host == "api.hunter.io":
             return hunter(self)
+        if host == "api.codehub.example":
+            return codehub_api(self)
         if host in STATIC_HOSTS:
             return serve_static(self, os.path.join(WEB_DIR, "sites", host), path)
         with open(os.path.join(DATA, "rdap.json")) as f:
@@ -818,10 +822,96 @@ def wayback(h):
     h.wfile.write(raw)
 
 
+# --------------------------------------------------------------------------- codehub.example (Chapter 11)
+# A stand-in for GitHub. The web pages and the repositories (served to git over plain HTTP) are
+# static files in web/sites/codehub.example. The API at api.codehub.example copies the shape of
+# GitHub's REST API: code search needs a token (any token works in the lab) and, like GitHub, only
+# searches the current files of each repository, never the history.
+CODEHUB_DOCS = "https://docs.codehub.example/rest"
+
+
+def codehub_api(h):
+    with open(os.path.join(DATA, "codehub.json")) as f:
+        data = json.load(f)
+    u = urlsplit(h.path)
+    qs = {k: v[0] for k, v in parse_qs(u.query).items()}
+    parts = [p for p in u.path.split("/") if p]
+
+    def reply(code, obj):
+        body = (json.dumps(obj, indent=2) + "\n").encode()
+        h.send_response(code)
+        h.send_header("Content-Type", "application/json; charset=utf-8")
+        h.send_header("Content-Length", str(len(body)))
+        h.end_headers()
+        h.wfile.write(body)
+
+    def repo_obj(owner, r):
+        full = f"{owner}/{r['name']}"
+        return {"name": r["name"], "full_name": full, "private": False, "owner": {"login": owner, "type": "User"},
+                "html_url": f"https://codehub.example/{full}", "description": r["description"], "fork": False,
+                "clone_url": f"https://codehub.example/{full}.git", "language": r["language"],
+                "default_branch": "main", "created_at": r["created_at"], "pushed_at": r["pushed_at"]}
+
+    if len(parts) >= 2 and parts[0] == "users":
+        user = data["users"].get(parts[1].lower())
+        if not user:
+            return reply(404, {"message": "Not Found", "documentation_url": CODEHUB_DOCS, "status": "404"})
+        if len(parts) == 2:
+            return reply(200, dict(user, html_url=f"https://codehub.example/{user['login']}"))
+        if len(parts) == 3 and parts[2] == "repos":
+            return reply(200, [repo_obj(user["login"], r) for r in data["repos"].get(user["login"], [])])
+    if parts == ["search", "code"]:
+        if not (h.headers.get("Authorization") or "").strip():
+            return reply(401, {"message": "Requires authentication",
+                               "errors": [{"message": "Must be authenticated to access the code search API",
+                                           "resource": "Search", "field": "q", "code": "invalid"}],
+                               "documentation_url": CODEHUB_DOCS + "/search/search#search-code", "status": "401"})
+        q = qs.get("q", "")
+        terms, quals = [], []
+        for m in re.finditer(r'(\w+):("[^"]*"|\S+)|"([^"]*)"|(\S+)', q):
+            if m.group(1):
+                quals.append((m.group(1).lower(), m.group(2).strip('"').lower()))
+            else:
+                terms.append((m.group(3) if m.group(3) is not None else m.group(4)).lower())
+        if not terms:
+            return reply(422, {"message": "Validation Failed",
+                               "errors": [{"message": "Must include at least one search term.", "resource": "Search",
+                                           "field": "q", "code": "invalid"}],
+                               "documentation_url": CODEHUB_DOCS + "/search/search#search-code", "status": "422"})
+        items = []
+        for owner, repos in data["repos"].items():
+            for r in repos:
+                full = f"{owner}/{r['name']}"
+                for path, text in r["files"].items():
+                    name = path.rsplit("/", 1)[-1]
+                    ok = True
+                    for k, v in quals:
+                        if k in ("user", "org"):
+                            ok &= owner == v
+                        elif k == "repo":
+                            ok &= full.lower() == v
+                        elif k == "filename":
+                            ok &= name.lower() == v
+                        elif k == "extension":
+                            ok &= name.lower().endswith("." + v.lstrip("."))
+                        elif k == "path":
+                            ok &= path.lower().startswith(v.strip("/"))
+                        elif k == "language":
+                            ok &= r["language"].lower() == v
+                    ok &= all(t in text.lower() for t in terms)
+                    if ok:
+                        sha = hashlib.sha1(f"blob {len(text.encode())}\0".encode() + text.encode()).hexdigest()
+                        items.append({"name": name, "path": path, "sha": sha,
+                                      "html_url": f"https://codehub.example/{full}/blob/main/{path}",
+                                      "repository": repo_obj(owner, r), "score": 1.0})
+        return reply(200, {"total_count": len(items), "incomplete_results": False, "items": items})
+    return reply(404, {"message": "Not Found", "documentation_url": CODEHUB_DOCS, "status": "404"})
+
+
 # --------------------------------------------------------------------------- other websites
 # Third-party websites that mention Brightwell (a programming Q&A site and a firewall forum).
 # Static pages from web/sites/<host>/.
-STATIC_HOSTS = ("codeanswers.example", "forum.firewall-users.example")
+STATIC_HOSTS = ("codeanswers.example", "forum.firewall-users.example", "codehub.example")
 CTYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".txt": "text/plain; charset=utf-8",
           ".xml": "application/xml", ".pdf": "application/pdf", ".png": "image/png",
           ".jpg": "image/jpeg",

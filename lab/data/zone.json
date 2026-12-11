@@ -28,6 +28,7 @@
     "codeanswers.example",
     "firewall-users.example",
     "api.hunter.io",
+    "codehub.example",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -438,6 +439,18 @@
       ]
     ],
     "api.hunter.io": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "codehub.example": [
+      [
+        "A",
+        "192.0.2.80"
+      ]
+    ],
+    "api.codehub.example": [
       [
         "A",
         "192.0.2.80"

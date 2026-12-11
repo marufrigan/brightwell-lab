@@ -21,7 +21,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
             golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
-            wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils
+            wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -60,6 +60,8 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch9.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             faketime '2027-01-19 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch10.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            faketime '2027-01-20 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch11.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -126,6 +128,15 @@ jobs:
           shot fig7-s7 "$L$(q 'site:www.brightwell-logistics.co.uk inurl:staff')" $S 192.0.2.80 600
           shot fig7-s8 "$L$(q '"brightwell-logistics.co.uk" -site:brightwell-logistics.co.uk')" $S 192.0.2.80 900
           shot fig7-s9 https://codeanswers.example/questions/88214/nginx-502-bad-gateway-after-upgrading-to-php-8-2 codeanswers.example 192.0.2.80 1300
+      - name: Screenshot the lab's code site (Chapter 11)
+        run: |
+          shot() {  # shot name url height
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
+              --host-resolver-rules="MAP codehub.example 192.0.2.80" --window-size=1000,$3 --screenshot=/tmp/$1.png "$2" 2>&1 | grep -v dbus || true
+            if [ -f /tmp/$1.png ]; then echo "@@PNG $1"; base64 -w0 /tmp/$1.png; echo; fi
+          }
+          shot fig11-s1 https://codehub.example/tom-riley-dev 620
+          shot fig11-s2 https://codehub.example/tom-riley-dev/bw-deploy-scripts 700
       - name: Screenshot a real Shodan host page (Chapter 8)
         continue-on-error: true
         run: |

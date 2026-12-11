@@ -1,0 +1,57 @@
+{
+ "_comment": "codehub.example, the lab's stand-in for GitHub (Chapter 11). Current files of each repository, for the code search API. Built by make_code.py. Fictional data for the lab only.",
+ "users": {
+  "tom-riley-dev": {
+   "login": "tom-riley-dev",
+   "id": 214733,
+   "type": "User",
+   "name": "Tom Riley",
+   "company": null,
+   "blog": "",
+   "location": "Leeds, UK",
+   "bio": "Developer, logistics. PHP, Laravel, a bit of Go.",
+   "public_repos": 3,
+   "created_at": "2025-02-11T10:09:51Z"
+  }
+ },
+ "repos": {
+  "tom-riley-dev": [
+   {
+    "name": "bw-deploy-scripts",
+    "description": "Deploy scripts for Brightwell Track (staging)",
+    "language": "Shell",
+    "created_at": "2025-02-11T10:15:02Z",
+    "pushed_at": "2026-11-18T21:16:04Z",
+    "files": {
+     ".env.example": "APP_ENV=staging\nDB_HOST=\nDB_NAME=brightwell_track\nDB_USER=\nDB_PASSWORD=\nAWS_ACCESS_KEY_ID=\nAWS_SECRET_ACCESS_KEY=\nS3_BACKUP_BUCKET=\nAWS_REGION=eu-west-2\n",
+     ".gitignore": ".env\nkeys/\n",
+     "README.md": "# bw-deploy-scripts\n\nSmall scripts I use to deploy Brightwell Track to our staging server.\n\n- `deploy.sh` copies a build to staging.brightwell-logistics.co.uk and restarts PHP\n- `nginx/portal.conf` is the nginx config for the customer portal\n\nSettings come from environment variables. Copy `.env.example` to `.env` and fill it in.\n",
+     "deploy.sh": "#!/usr/bin/env bash\n# Deploy a Brightwell Track build to staging\nset -euo pipefail\nsource .env\nBUILD=\"$1\"\nHOST=staging.brightwell-logistics.co.uk\nrsync -az \"$BUILD\" deploy@$HOST:/srv/track/releases/\nssh deploy@$HOST \"sudo systemctl restart php8.2-fpm\"\n",
+     "nginx/portal.conf": "server {\n    listen 443 ssl;\n    server_name portal.brightwell-logistics.co.uk;\n    root /srv/portal/public;\n    index index.php;\n\n    location ~ \\.php$ {\n        include fastcgi_params;\n        fastcgi_pass 10.20.1.21:9000;    # php-fpm on app01\n        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;\n    }\n}\n"
+    }
+   },
+   {
+    "name": "dotfiles",
+    "description": "My shell and SSH settings",
+    "language": "Shell",
+    "created_at": "2025-09-07T13:02:40Z",
+    "pushed_at": "2025-09-07T13:02:40Z",
+    "files": {
+     ".bashrc": "export EDITOR=vim\nalias ll='ls -la'\nalias gs='git status'\n",
+     ".gitconfig": "[user]\n    name = Tom Riley\n[init]\n    defaultBranch = main\n",
+     ".ssh/config": "Host gitdev\n    HostName git.dev.brightwell-logistics.co.uk\n    User t.riley\n    IdentityFile ~/.ssh/bw_deploy\n\nHost staging\n    HostName staging.brightwell-logistics.co.uk\n    User deploy\n"
+    }
+   },
+   {
+    "name": "advent-of-code-2025",
+    "description": "Puzzles, in Python",
+    "language": "Python",
+    "created_at": "2025-12-01T07:13:30Z",
+    "pushed_at": "2025-12-01T07:13:30Z",
+    "files": {
+     "day01.py": "import sys\nprint(sum(int(x) for x in sys.stdin.read().split()))\n"
+    }
+   }
+  ]
+ }
+}

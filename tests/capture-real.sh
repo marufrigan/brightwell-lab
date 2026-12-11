@@ -97,3 +97,8 @@ fig fig10-r1
 mkdir -p "$WS/docs"
 run "$WS" "curl -s https://www.$D/downloads/Brightwell-Services-Brochure-2026.pdf -o docs/real-brochure.pdf"
 run "$WS" "exiftool -Author -Creator -CreateDate -Comments docs/real-brochure.pdf"
+
+# Chapter 11. TruffleHog on its makers' own public test repository on GitHub, which holds
+# deliberately leaked keys (canary tokens). --no-verification: nothing is tested.
+fig fig11-r1
+run "$WS" "trufflehog git https://github.com/trufflesecurity/test_keys --no-verification --json 2>/dev/null | jq -r '[.DetectorName, .SourceMetadata.Data.Git.file] | @tsv' | sort | uniq -c"

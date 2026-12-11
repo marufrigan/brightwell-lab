@@ -131,5 +131,22 @@ if command -v exiftool >/dev/null; then
   check "rates: hidden sheet name"  "Margins"                      "curl -s $O/haulage-rates-2019.xlsx -o /tmp/ch10.xlsx && exiftool -TitlesOfParts /tmp/ch10.xlsx"
 fi
 
+echo; echo "== Chapter 11"
+API=https://api.codehub.example
+check "codehub: Tom's profile"      "Leeds, UK"                     "curl -s $API/users/tom-riley-dev"
+check "codehub: 3 repositories"     "3"                             "curl -s $API/users/tom-riley-dev/repos | jq length"
+check "code search needs a token"   "Requires authentication"       "curl -s \"$API/search/code?q=brightwell-logistics.co.uk\""
+check "code search: 4 files"        "4"                             "curl -s -H 'Authorization: Bearer lab-token' \"$API/search/code?q=brightwell-logistics.co.uk\" | jq .total_count"
+check "code search: no .env now"    "0"                             "curl -s -H 'Authorization: Bearer lab-token' \"$API/search/code?q=brightwell+filename:.env\" | jq .total_count"
+check "profile page"                "bw-deploy-scripts"             "curl -s https://codehub.example/tom-riley-dev"
+if command -v git >/dev/null; then
+  rm -rf /tmp/ch11-repo
+  check "git clone over HTTPS"      "6"                             "git clone -q https://codehub.example/tom-riley-dev/bw-deploy-scripts.git /tmp/ch11-repo && git -C /tmp/ch11-repo rev-list --count HEAD"
+  check "deleted .env in history"   "S3_BACKUP_BUCKET=brightwell-track-backups" "git -C /tmp/ch11-repo show 790b898^:.env"
+fi
+if command -v trufflehog >/dev/null; then
+  check "TruffleHog: AWS and key"   "AWS PrivateKey"                "cd /tmp/ch11-repo && trufflehog git file://. --no-verification --json 2>/dev/null | jq -r .DetectorName | sort | xargs"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
