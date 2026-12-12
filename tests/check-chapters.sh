@@ -165,11 +165,14 @@ check "Azure: HTTPS only"           "does not support http"         "curl -sI ht
 check "Google: no bucket"           "NoSuchBucket"                  "curl -s https://storage.googleapis.com/brightwelllogistics"
 check "STS: key not valid"          "InvalidClientTokenId"          "curl -s -X POST -H 'Authorization: AWS4-HMAC-SHA256 Credential=lab' -d 'Action=GetCallerIdentity&Version=2011-06-15' https://sts.eu-west-2.amazonaws.com/"
 if command -v aws >/dev/null; then
+  # Kali's awscli uses the system certificate store. Amazon's own installer (as on GitHub's Ubuntu
+  # runners) brings its own, so point it at the system store, which holds the lab CA.
+  export AWS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
   check "aws: dev bucket top level" "PRE exports/"                  "aws s3 ls s3://brightwell-track-dev --no-sign-request --region eu-west-2"
   check "aws: backups denied"       "AccessDenied"                  "aws s3 ls s3://brightwell-track-backups --no-sign-request --region eu-west-2"
 fi
 if command -v cloud_enum >/dev/null; then
-  check "cloud_enum: open bucket"   "OPEN S3 BUCKET: http://brightwell-track-dev.s3.amazonaws.com/" "cloud_enum -k brightwell-track -qs --disable-azure --disable-gcp -ns 192.0.2.53"
+  check "cloud_enum: open bucket"   "OPEN S3 BUCKET: http://brightwell-track-dev.s3.amazonaws.com/" "cloud_enum -k brightwell-track-dev -qs --disable-azure --disable-gcp -ns 192.0.2.53"
 fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
