@@ -64,7 +64,7 @@ jobs:
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             faketime '2027-01-20 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch11.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-            faketime '2027-01-21 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch12.sh >> figures/figures.txt
+            bash /home/kali/brightwell-lab/tests/capture-ch12.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt

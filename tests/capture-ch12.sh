@@ -10,7 +10,9 @@ fig() { printf '@@FIG %s\n' "$1"; }
 run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '@@END\n'; }
 D=brightwell-logistics.co.uk
 NS="--no-sign-request --region eu-west-2"
-CLEAN="sed 's/\\x1b\\[[0-9;]*m//g' | tr '\\r' '\\n' | grep -vE 'complete\\.\\.\\.\$|^ +\$'"
+# cloud_enum redraws a progress line with carriage returns; keep what the screen shows at the end.
+# No faketime here: a frozen clock stops cloud_enum's DNS timeouts from ever running out.
+CLEAN="tr '\\r' '\\n' | grep -vE 'complete\\.\\.\\.\$|^ +\$'"
 
 fig fig12-0
 run "$WS" "aws --version"
@@ -36,7 +38,7 @@ run "$WS" "curl -sI https://brightwell-track-backups.s3.amazonaws.com/ | grep -i
 # 12.7 Step 4: guess bucket names with cloud_enum
 fig fig12-4
 run "$WS" "cloud_enum -k brightwell -k brightwell-track --disable-azure --disable-gcp -ns 192.0.2.53 -l cloud/aws.txt" \
-  "cloud_enum -k brightwell -k brightwell-track --disable-azure --disable-gcp -ns 192.0.2.53 -l cloud/aws.txt 2>&1 | $CLEAN"
+  "timeout 900 cloud_enum -k brightwell -k brightwell-track --disable-azure --disable-gcp -ns 192.0.2.53 -l cloud/aws.txt 2>&1 | $CLEAN"
 fig fig12-4b
 run "$WS" "cat cloud/aws.txt"
 
@@ -57,7 +59,7 @@ run "$WS" "curl -sI https://brightwell-backup.s3.amazonaws.com/ | grep -iE '^(HT
 # 12.10 Step 7: Azure and Google, same idea
 fig fig12-9
 run "$WS" "cloud_enum -k brightwelllogistics -qs --disable-aws -ns 192.0.2.53" \
-  "cloud_enum -k brightwelllogistics -qs --disable-aws -ns 192.0.2.53 2>&1 | $CLEAN"
+  "timeout 600 cloud_enum -k brightwelllogistics -qs --disable-aws -ns 192.0.2.53 2>&1 | $CLEAN"
 
 # 12.11 Scope box: the "who am I" check on the old key, with the client's written permission
 fig fig12-10
@@ -68,4 +70,4 @@ run "$WS" "unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION" "true"
 
 # For the author only: the raw cloud_enum output, colours and progress lines included
 fig fig12-x
-run "$WS" "cloud_enum -k brightwell-track -qs --disable-azure --disable-gcp -ns 192.0.2.53 | od -c | head -40"
+run "$WS" "timeout 60 cloud_enum -k brightwell-track-dev -qs --disable-azure --disable-gcp -ns 192.0.2.53 | od -c | head -40"
