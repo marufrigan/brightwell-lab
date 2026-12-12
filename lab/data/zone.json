@@ -47,6 +47,7 @@
     "firebaseapp.com",
     "appspot.com",
     "cloudfunctions.net",
+    "protection.outlook.com",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -610,6 +611,37 @@
       [
         "A",
         "192.0.2.90"
+      ]
+    ],
+    "protection.outlook.com": [
+      [
+        "SOA",
+        "ns1-proddns.glbdns.o365filtering.com. azuredns-hostmaster.microsoft.com. 1 3600 300 2419200 300"
+      ]
+    ],
+    "brightwelllogistics-co-uk.mail.protection.outlook.com": [
+      [
+        "A",
+        "192.0.2.25",
+        10
+      ]
+    ],
+    "spf.protection.outlook.com": [
+      [
+        "TXT",
+        "v=spf1 ip4:40.92.0.0/15 ip4:40.107.0.0/16 ip4:52.100.0.0/15 ip4:52.102.0.0/16 ip4:52.103.0.0/16 ip4:104.47.0.0/17 ip6:2a01:111:f400::/48 ip6:2a01:111:f403::/49 ip6:2a01:111:f403:8000::/51 ip6:2a01:111:f403:c000::/51 ip6:2a01:111:f403:f000::/52 -all"
+      ]
+    ],
+    "25.2.0.192.in-addr.arpa": [
+      [
+        "PTR",
+        "mail-lo2gbr01on2025.inbound.protection.outlook.com."
+      ]
+    ],
+    "mail-lo2gbr01on2025.inbound.protection.outlook.com": [
+      [
+        "A",
+        "192.0.2.25"
       ]
     ]
   }

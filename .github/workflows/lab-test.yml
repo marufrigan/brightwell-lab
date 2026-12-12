@@ -22,7 +22,7 @@ jobs:
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
             golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
             wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog \
-            awscli cloud-enum
+            awscli cloud-enum swaks
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -34,6 +34,7 @@ jobs:
       - name: Start the lab
         env:
           LAB_NOW: "2027-01-11 09:12:44"   # fixes the time shown in WHOIS replies, as in the book
+          LAB_MAIL_NOW: "2027-01-22 10:05:00"   # mail server clock at start (Chapter 13 runs about 15 minutes later)
         run: |
           mkdir -p figures
           ./lab.sh start | tee figures/lab-start.txt
@@ -65,6 +66,8 @@ jobs:
             faketime '2027-01-20 09:40:00' bash /home/kali/brightwell-lab/tests/capture-ch11.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch12.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch13.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -89,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install -y whois dnsutils curl jq python3-dnslib
+        run: sudo apt-get update && sudo apt-get install -y whois dnsutils curl jq python3-dnslib swaks
       - name: Start the lab
         run: sudo ./lab.sh start && ./lab.sh status
       - name: Run the key commands from every chapter

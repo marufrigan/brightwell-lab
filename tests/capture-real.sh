@@ -114,3 +114,25 @@ run "$WS" "aws s3 ls s3://noaa-ghcn-pds --no-sign-request"
 fig fig12-r3
 run "$WS" "curl -sI https://brightwell-logistics-co-uk.s3.amazonaws.com/ | head -1"
 run "$WS" "dig +short MX $D"
+
+# Chapter 13. Public DNS records only; nothing here talks to a mail server.
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$WS/email"
+fig fig13-r1
+run "$WS" "dig +short TXT gov.uk | grep spf1"
+run "$WS" "dig +short TXT _dmarc.gov.uk"
+fig fig13-r2
+run "$WS" "checkdmarc gov.uk -o email/real-govuk.json" "checkdmarc gov.uk -o email/real-govuk.json 2>&1 | grep -v -i -E 'deprecat|dsa\\.DSA'"
+run "$WS" "jq '{spf_all: .spf.parsed.all, spf_lookups: .spf.dns_lookups, dmarc_p: .dmarc.tags.p.value, dmarc_sp: .dmarc.tags.sp.value, mta_sts: .mta_sts.valid, tls_reports: .smtp_tls_reporting.valid, bimi: .bimi.valid}' email/real-govuk.json"
+run "$WS" "jq -r '.. | (.warnings? // empty)[], (.error? // empty)' email/real-govuk.json"
+fig fig13-r3
+run "$WS" "dig +short CNAME selector1._domainkey.microsoft.com"
+run "$WS" "dig +short TXT selector1._domainkey.microsoft.com | cut -c 1-70"
+fig fig13-probe
+run "$WS" "dig +short TXT spf.protection.outlook.com"
+run "$WS" "dig +short MX $D; dig +short TXT $D; dig +short TXT _dmarc.$D"
+run "$WS" "dig +short brightwelllogistics-co-uk.mail.protection.outlook.com"
+run "$WS" "for d in gov.uk ncsc.gov.uk bbc.co.uk; do dig +short MX \$d | head -2; done"
+run "$WS" "dig +short CNAME selector2._domainkey.microsoft.com; dig +short TXT google._domainkey.gov.uk | cut -c 1-60"
+run "$WS" "dig +short -x \$(dig +short brightwell-logistics.mail.protection.outlook.com | head -1) ; dig +short MX ncsc.gov.uk; dig +short -x \$(dig +short \$(dig +short MX ncsc.gov.uk | head -1 | cut -d' ' -f2) | head -1)"
+run "$WS" "jq . email/real-govuk.json | head -120"

@@ -25,6 +25,7 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | People | 192.0.2.80:443 | `api.hunter.io`, the Hunter.io API (Chapter 9): the email addresses Hunter knows for Brightwell, on a Free plan. Any API key works. |
 | Cloud | 192.0.2.90:80, 443 | Stand-ins for Amazon S3 and STS, Azure Storage and Google Cloud's public names (Chapter 12), from `lab/data/cloud.json`. While the lab runs, `*.s3.amazonaws.com` and the other cloud names answer from the lab, as S3 answers a visitor with no key: `NoSuchBucket`, `AccessDenied` or a public listing. Stop the lab to reach the real services again. |
 | Code | 192.0.2.80:443 | `codehub.example` and `api.codehub.example`, a small stand-in for GitHub (Chapter 11): Tom Riley's public repositories, which `git clone` can download, and a REST API in GitHub's shape. Code search needs a token, as on GitHub; any token works. |
+| Mail | 192.0.2.25:25 | Brightwell's Microsoft 365 mail server, `brightwelllogistics-co-uk.mail.protection.outlook.com` (Chapter 13). It answers SMTP as Exchange Online does, offers STARTTLS, and rejects unknown recipients at `RCPT TO` (`lab/data/mail.json` lists the mailboxes). It throws away anything sent to it. The lab DNS also answers for `spf.protection.outlook.com`. |
 
 ## Requirements
 
@@ -53,6 +54,11 @@ The keys in the repositories' history are made up for the lab: they open nothing
 Chapter 12 uses cloud_enum and the AWS CLI (`sudo apt install -y cloud-enum awscli`). In the lab, give
 cloud_enum the lab resolver with `-ns 192.0.2.53`, because it asks 1.1.1.1 by default. The AWS CLI needs
 no account for the chapter: every S3 command uses `--no-sign-request`.
+
+Chapter 13 uses checkdmarc and swaks (`pipx install checkdmarc` and `sudo apt install -y swaks`). The address
+checks use `swaks --quit-after RCPT`, which hangs up before any email is sent. Many home internet providers
+block outgoing connections to port 25, so on the real internet swaks may not connect at all; in the lab it
+always works, because the mail server is on your own machine.
 
 ## Use
 

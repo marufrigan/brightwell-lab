@@ -175,5 +175,24 @@ if command -v cloud_enum >/dev/null; then
   check "cloud_enum: open bucket"   "OPEN S3 BUCKET: http://brightwell-track-dev.s3.amazonaws.com/" "cloud_enum -k brightwell-track-dev -qs --disable-azure --disable-gcp -ns 192.0.2.53"
 fi
 
+echo; echo "== Chapter 13"
+MX=brightwelllogistics-co-uk.mail.protection.outlook.com
+check "MX is Microsoft 365"         "$MX."                          "dig +short MX $D"
+check "MX host is the lab"          "192.0.2.25"                    "dig +short $MX"
+check "SPF soft fail"               "include:spf.protection.outlook.com ~all" "dig +short TXT $D"
+check "Microsoft SPF ends -all"     "-all"                          "dig +short TXT spf.protection.outlook.com"
+check "no DKIM selector1"           "NXDOMAIN"                      "dig TXT selector1._domainkey.$D"
+check "DMARC p=none"                "p=none"                        "dig +short TXT _dmarc.$D"
+check "no MTA-STS"                  "NXDOMAIN"                      "dig TXT _mta-sts.$D"
+check "SMTP banner"                 "Microsoft ESMTP MAIL Service"  "exec 3<>/dev/tcp/192.0.2.25/25; head -1 <&3; printf 'QUIT\\r\\n' >&3; exec 3<&-"
+if command -v swaks >/dev/null; then
+  check "swaks: mailbox exists"     "250 2.1.5 Recipient OK"        "swaks --to helen.marsh@$D --from test@example.com --server $MX --quit-after RCPT"
+  check "swaks: no mailbox"         "550 5.4.1 Recipient address rejected" "swaks --to r.patel@$D --from test@example.com --server $MX --quit-after RCPT"
+  check "swaks: STARTTLS works"     "TLS started"                   "swaks --to helen.marsh@$D --from test@example.com --server $MX --tls --quit-after RCPT"
+fi
+if command -v checkdmarc >/dev/null; then
+  check "checkdmarc: p=none warning" "A p tag value of none"        "checkdmarc $D"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -18,6 +18,9 @@ Runs, on lab-only addresses:
     GitHub, for Chapter 11
   * cloud stand-ins on 192.0.2.90 for Amazon S3 and STS, Azure Storage and Google Cloud's public
     names, for Chapter 12
+  * a stand-in for Brightwell's Microsoft 365 mail server (Exchange Online Protection) on 192.0.2.25,
+    port 25, for Chapter 13. It answers SMTP as Microsoft's does, including STARTTLS, and rejects
+    unknown recipients at RCPT TO. It keeps nothing: any message sent to it is thrown away.
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -1266,6 +1269,146 @@ def start_cloud(ip, cert, key):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 
+
+# --------------------------------------------------------------------------- SMTP: Microsoft 365 stand-in (Chapter 13)
+MAIL_HOST = "LO2GBR01FT010.mail.protection.outlook.com"
+MAIL_ID = "LO2GBR01FT010.eop-gbr01.prod.protection.outlook.com"
+
+
+def load_mailboxes():
+    with open(os.path.join(DATA, "mail.json")) as f:
+        m = json.load(f)
+    return {d: set(a.lower() for a in v) for d, v in m["mailboxes"].items()}
+
+
+def mail_now():
+    """Mail server clock. LAB_MAIL_NOW sets the time at start; after that it runs normally."""
+    fixed = os.environ.get("LAB_MAIL_NOW")
+    t = datetime.now(timezone.utc)
+    if fixed:
+        start = datetime.strptime(fixed, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        t = start + (t - MAIL_STARTED)
+    return t
+
+
+MAIL_STARTED = datetime.now(timezone.utc)
+
+
+class SmtpHandler(socketserver.StreamRequestHandler):
+    """Answers like Exchange Online Protection. Directory-Based Edge Blocking rejects unknown
+    recipients at RCPT TO with 550 5.4.1. Messages are accepted and then thrown away."""
+    mailboxes = {}
+    tls = None
+    timeout = 120
+
+    def send(self, line):
+        self.wfile.write((line + "\r\n").encode())
+        self.wfile.flush()
+
+    def ref(self):
+        return "08DD" + os.urandom(6).hex().upper()
+
+    def handle(self):
+        t = mail_now()
+        self.send(f"220 {MAIL_HOST} Microsoft ESMTP MAIL Service ready at {t.strftime('%a, %d %b %Y %H:%M:%S +0000')} [{self.ref()}]")
+        mail_from, rcpts, in_tls, helo = None, [], False, False
+        while True:
+            try:
+                raw = self.rfile.readline(4096)
+            except (OSError, ssl.SSLError):
+                return
+            if not raw:
+                return
+            line = raw.decode(errors="replace").rstrip("\r\n")
+            verb = line.split(" ", 1)[0].upper()
+            arg = line[len(verb):].strip()
+            if verb in ("EHLO", "HELO"):
+                if not arg:
+                    self.send("501 5.5.4 Invalid domain name"); continue
+                helo, mail_from, rcpts = True, None, []
+                peer = self.client_address[0]
+                if verb == "HELO":
+                    self.send(f"250 {MAIL_HOST} Hello [{peer}]"); continue
+                caps = ["SIZE 157286400", "PIPELINING", "DSN", "ENHANCEDSTATUSCODES"]
+                if self.tls and not in_tls:
+                    caps.append("STARTTLS")
+                caps += ["8BITMIME", "BINARYMIME", "CHUNKING", "SMTPUTF8"]
+                self.send(f"250-{MAIL_HOST} Hello [{peer}]")
+                for i, c in enumerate(caps):
+                    self.send(("250 " if i == len(caps) - 1 else "250-") + c)
+            elif verb == "STARTTLS":
+                if not self.tls or in_tls:
+                    self.send("500 5.3.3 Unrecognized command 'STARTTLS'"); continue
+                self.send("220 2.0.0 SMTP server ready")
+                try:
+                    conn = self.tls.wrap_socket(self.connection, server_side=True)
+                except (OSError, ssl.SSLError):
+                    return
+                self.connection = conn
+                self.rfile = conn.makefile("rb")
+                self.wfile = conn.makefile("wb")
+                in_tls, helo, mail_from, rcpts = True, False, None, []
+            elif verb == "MAIL":
+                if not helo:
+                    self.send("503 5.5.2 Send hello first"); continue
+                if mail_from is not None:
+                    self.send("503 5.5.2 Sender already specified"); continue
+                m = re.match(r"(?i)FROM:\s*<([^>]*)>", arg)
+                if not m:
+                    self.send("501 5.5.4 Invalid arguments"); continue
+                mail_from, rcpts = m.group(1), []
+                self.send("250 2.1.0 Sender OK")
+            elif verb == "RCPT":
+                if mail_from is None:
+                    self.send("503 5.5.1 Need mail command"); continue
+                m = re.match(r"(?i)TO:\s*<([^>]+)>", arg)
+                if not m or "@" not in m.group(1):
+                    self.send("501 5.1.3 Invalid address"); continue
+                addr = m.group(1).lower()
+                local, domain = addr.rsplit("@", 1)
+                if domain not in self.mailboxes:
+                    self.send(f"550 5.7.64 TenantAttribution; Relay Access Denied [{MAIL_ID} {mail_now().strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3]}Z {self.ref()}]")
+                elif addr in self.mailboxes[domain]:
+                    rcpts.append(addr)
+                    self.send("250 2.1.5 Recipient OK")
+                else:
+                    self.send("550 5.4.1 Recipient address rejected: Access denied. For more information see "
+                              f"https://aka.ms/EXOSmtpErrors [{MAIL_ID} {mail_now().strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3]}Z {self.ref()}]")
+            elif verb == "DATA":
+                if not rcpts:
+                    self.send("503 5.5.1 Need rcpt command"); continue
+                self.send("354 Start mail input; end with <CRLF>.<CRLF>")
+                while True:              # read the message and throw it away
+                    l = self.rfile.readline(65536)
+                    if not l or l.rstrip(b"\r\n") == b".":
+                        break
+                self.send(f"250 2.6.0 <{self.ref().lower()}@{MAIL_HOST.lower()}> [InternalId={int(time.time() * 1000) % 10**13}, "
+                          f"Hostname={MAIL_HOST}] Queued mail for delivery")
+                mail_from, rcpts = None, []
+            elif verb == "RSET":
+                mail_from, rcpts = None, []
+                self.send("250 2.0.0 Resetting")
+            elif verb == "NOOP":
+                self.send("250 2.0.0 OK")
+            elif verb == "VRFY":
+                self.send("252 2.1.5 Cannot VRFY user")
+            elif verb == "QUIT":
+                self.send("221 2.0.0 Service closing transmission channel")
+                return
+            else:
+                self.send(f"500 5.3.3 Unrecognized command '{verb}'")
+
+
+def start_mail(ip, cert, key):
+    SmtpHandler.mailboxes = load_mailboxes()
+    if cert and os.path.exists(cert):
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert, key)
+        SmtpHandler.tls = ctx
+    srv = TS((ip, 25), SmtpHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+
 # --------------------------------------------------------------------------- main
 class QuickHTTPServer(ThreadingHTTPServer):
     """HTTPServer.server_bind does a reverse DNS lookup of its own address, which can hang
@@ -1294,6 +1437,9 @@ def main():
     ap.add_argument("--cloud", default="")
     ap.add_argument("--cloudcert", default="")
     ap.add_argument("--cloudkey", default="")
+    ap.add_argument("--mail", default="")
+    ap.add_argument("--mailcert", default="")
+    ap.add_argument("--mailkey", default="")
     a = ap.parse_args()
 
     resolver = LabResolver(os.path.join(DATA, "zone.json"), a.upstream)
@@ -1319,6 +1465,10 @@ def main():
     if a.cloud:
         start_cloud(a.cloud, a.cloudcert, a.cloudkey)
         print(f"cloud stand-ins: {a.cloud}", flush=True)
+
+    if a.mail:
+        start_mail(a.mail, a.mailcert, a.mailkey)
+        print(f"mail stand-in: {a.mail}", flush=True)
 
     print("labnet ready", flush=True)
     while True:

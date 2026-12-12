@@ -1,0 +1,22 @@
+{
+  "_comment": "Mailboxes the Microsoft 365 stand-in accepts (Chapter 13). Any other address at these domains is rejected at RCPT TO, as Exchange Online's Directory-Based Edge Blocking does. james.hartley left in March 2024: his sign-in was disabled in Chapter 9, but his mailbox was never removed. r.patel and the old first-initial addresses no longer exist.",
+  "mailboxes": {
+    "brightwell-logistics.co.uk": [
+      "helen.marsh@brightwell-logistics.co.uk",
+      "priya.shah@brightwell-logistics.co.uk",
+      "dan.whitaker@brightwell-logistics.co.uk",
+      "gareth.cole@brightwell-logistics.co.uk",
+      "sophie.lund@brightwell-logistics.co.uk",
+      "tom.riley@brightwell-logistics.co.uk",
+      "aisha.begum@brightwell-logistics.co.uk",
+      "mark.ellison@brightwell-logistics.co.uk",
+      "james.hartley@brightwell-logistics.co.uk",
+      "info@brightwell-logistics.co.uk",
+      "careers@brightwell-logistics.co.uk",
+      "accounts@brightwell-logistics.co.uk",
+      "it@brightwell-logistics.co.uk",
+      "dmarc@brightwell-logistics.co.uk",
+      "postmaster@brightwell-logistics.co.uk"
+    ]
+  }
+}
