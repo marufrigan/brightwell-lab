@@ -1,0 +1,36 @@
+{
+  "_comment": "Chapter 12 cloud stand-ins. Fictional lab data. Buckets answer as Amazon S3 does to a visitor with no key: 404 NoSuchBucket, 403 AccessDenied or a public listing.",
+  "s3": {
+    "brightwell-assets": {
+      "region": "eu-west-2", "list": true, "read": true,
+      "objects": [
+        ["css/brand.css", 4812, "2024-03-11T10:14:22.000Z"],
+        ["img/lorry-fleet.jpg", 412644, "2024-03-11T10:14:25.000Z"],
+        ["img/track-map.png", 88213, "2025-06-02T15:41:07.000Z"],
+        ["img/wakefield-warehouse.jpg", 655920, "2024-03-11T10:14:31.000Z"]
+      ]
+    },
+    "brightwell-track-backups": {
+      "region": "eu-west-2", "list": false, "read": false,
+      "objects": [["track/track-db-2027-01-20.sql.gz", 51203311, "2027-01-20T02:00:12.000Z"]]
+    },
+    "brightwell-track-dev": {
+      "region": "eu-west-2", "list": true, "read": true,
+      "objects": [
+        ["README.txt", 0, "2025-10-14T16:02:51.000Z", "Brightwell Track - development bucket\n\nTest builds, database snapshots and sample exports for the dev server\n(dev.brightwell-logistics.co.uk). Public so the build script can fetch\nwithout a key.\n\nTEST DATA ONLY. Do not put live customer data in here.\n\nTom R., October 2025\n"],
+        ["builds/brightwell-track-3.2.0-rc4.zip", 18734112, "2026-11-18T14:27:40.000Z"],
+        ["db/track_staging_2025-11-03.sql.gz", 48211877, "2025-11-03T17:22:41.000Z"],
+        ["exports/customers-2025-09.csv", 2316480, "2025-10-01T08:51:19.000Z"],
+        ["exports/deliveries-2025-09.csv", 9870233, "2025-10-01T08:51:26.000Z"]
+      ]
+    },
+    "brightwell-backup": {
+      "region": "us-east-1", "list": false, "read": false,
+      "_note": "Not Brightwell Logistics' bucket: another organisation with a similar name, in another region.",
+      "objects": []
+    }
+  },
+  "azure_storage": {
+    "brightwelllogistics": {"https_only": true, "containers": {}}
+  }
+}

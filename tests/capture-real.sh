@@ -102,3 +102,15 @@ run "$WS" "exiftool -Author -Creator -CreateDate -Comments docs/real-brochure.pd
 # deliberately leaked keys (canary tokens). --no-verification: nothing is tested.
 fig fig11-r1
 run "$WS" "trufflehog git https://github.com/trufflesecurity/test_keys --no-verification --json 2>/dev/null | jq -r '[.DetectorName, .SourceMetadata.Data.Git.file] | @tsv' | sort | uniq -c"
+
+# Chapter 12. A real public S3 bucket: NOAA's weather data in the AWS Open Data Registry, which is
+# public on purpose so that anyone can read it without an AWS account.
+fig fig12-r1
+run "$WS" "dig +noall +answer noaa-ghcn-pds.s3.amazonaws.com"
+run "$WS" "curl -sI https://noaa-ghcn-pds.s3.amazonaws.com/ | grep -iE '^(HTTP|x-amz-bucket-region|server)'"
+run "$WS" "whois \$(dig +short noaa-ghcn-pds.s3.amazonaws.com | tail -1) | grep -E '^(NetName|OrgName)'"
+fig fig12-r2
+run "$WS" "aws s3 ls s3://noaa-ghcn-pds --no-sign-request"
+fig fig12-r3
+run "$WS" "curl -sI https://brightwell-logistics-co-uk.s3.amazonaws.com/ | head -1"
+run "$WS" "dig +short MX $D"

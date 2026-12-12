@@ -29,6 +29,24 @@
     "firewall-users.example",
     "api.hunter.io",
     "codehub.example",
+    "s3.amazonaws.com",
+    "s3.eu-west-2.amazonaws.com",
+    "s3-r-w.eu-west-2.amazonaws.com",
+    "s3.us-east-1.amazonaws.com",
+    "sts.amazonaws.com",
+    "sts.eu-west-2.amazonaws.com",
+    "sts.us-east-1.amazonaws.com",
+    "awsapps.com",
+    "core.windows.net",
+    "azurewebsites.net",
+    "vault.azure.net",
+    "database.windows.net",
+    "cloudapp.azure.com",
+    "storage.googleapis.com",
+    "firebaseio.com",
+    "firebaseapp.com",
+    "appspot.com",
+    "cloudfunctions.net",
     "2.0.192.in-addr.arpa",
     "100.51.198.in-addr.arpa",
     "113.0.203.in-addr.arpa"
@@ -454,6 +472,144 @@
       [
         "A",
         "192.0.2.80"
+      ]
+    ],
+    "s3.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.s3.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "s3.eu-west-2.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "s3-r-w.eu-west-2.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "s3.us-east-1.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.s3.us-east-1.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "sts.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "sts.eu-west-2.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "sts.us-east-1.amazonaws.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "storage.googleapis.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "firebaseio.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.firebaseio.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "firebaseapp.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.firebaseapp.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "appspot.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.appspot.com": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "cloudfunctions.net": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.cloudfunctions.net": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "*.s3.eu-west-2.amazonaws.com": [
+      [
+        "CNAME",
+        "s3-r-w.eu-west-2.amazonaws.com."
+      ]
+    ],
+    "brightwelllogistics.blob.core.windows.net": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "brightwelllogistics.file.core.windows.net": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "brightwelllogistics.queue.core.windows.net": [
+      [
+        "A",
+        "192.0.2.90"
+      ]
+    ],
+    "brightwelllogistics.table.core.windows.net": [
+      [
+        "A",
+        "192.0.2.90"
       ]
     ]
   }

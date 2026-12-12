@@ -10,10 +10,11 @@ RESOLVER=192.0.2.53
 NOMINET=192.0.2.43
 RIPE=192.0.2.44
 HTTPS=192.0.2.80
+CLOUD=192.0.2.90
 NS1=203.0.113.53
 NS2=203.0.113.54
 # Every lab address. All come from ranges reserved for documentation, so none is a real host.
-ADDRS=(192.0.2.53 192.0.2.43 192.0.2.44 192.0.2.80
+ADDRS=(192.0.2.53 192.0.2.43 192.0.2.44 192.0.2.80 192.0.2.90
        203.0.113.10 203.0.113.24 203.0.113.53 203.0.113.54
        198.51.100.10 198.51.100.20 198.51.100.21 198.51.100.22 198.51.100.25 198.51.100.30
        198.51.100.65 198.51.100.66 198.51.100.67 198.51.100.69 198.51.100.70)
@@ -78,6 +79,7 @@ make_certs() {
       -days 825 -extfile "$d/san.ext" -out "$d/server.crt" >/dev/null 2>&1
   fi
   make_web_certs "$d"
+  make_cloud_cert "$d"
   cp "$d/ca.crt" "/usr/local/share/ca-certificates/$CA_NAME.crt"
   update-ca-certificates >/dev/null 2>&1
 }
@@ -94,6 +96,17 @@ make_web_certs() {   # one certificate for each Brightwell website, signed by th
   done < <(python3 -c 'import json, sys
 for s in json.load(open(sys.argv[1]))["sites"]:
     if s.get("https"): print(s["ip"], ",".join(s["names"]))' "$LAB_DIR/lab/data/web.json")
+}
+
+make_cloud_cert() {   # Chapter 12: one certificate for the cloud stand-ins on $CLOUD
+  local d="$1"
+  [ -f "$d/cloud.crt" ] && return 0
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=*.s3.amazonaws.com" \
+    -keyout "$d/cloud.key" -out "$d/cloud.csr" >/dev/null 2>&1
+  printf 'subjectAltName=%s\nauthorityKeyIdentifier=keyid,issuer\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' \
+    'DNS:s3.amazonaws.com,DNS:*.s3.amazonaws.com,DNS:s3.eu-west-2.amazonaws.com,DNS:*.s3.eu-west-2.amazonaws.com,DNS:s3.us-east-1.amazonaws.com,DNS:*.s3.us-east-1.amazonaws.com,DNS:sts.amazonaws.com,DNS:sts.eu-west-2.amazonaws.com,DNS:sts.us-east-1.amazonaws.com,DNS:*.blob.core.windows.net,DNS:*.file.core.windows.net,DNS:*.queue.core.windows.net,DNS:*.table.core.windows.net,DNS:storage.googleapis.com,DNS:*.firebaseio.com,DNS:*.firebaseapp.com,DNS:*.appspot.com,DNS:*.cloudfunctions.net' > "$d/cloud.ext"
+  openssl x509 -req -in "$d/cloud.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
+    -days 825 -extfile "$d/cloud.ext" -out "$d/cloud.crt" >/dev/null 2>&1
 }
 
 remove_certs() {
@@ -163,7 +176,8 @@ start() {
   nohup python3 "$LAB_DIR/lab/labnet.py" --dns "$RESOLVER" "$NS1" "$NS2" \
     --nominet "$NOMINET" --ripe "$RIPE" --https "$HTTPS" \
     --cert "$STATE/certs/server.crt" --key "$STATE/certs/server.key" \
-    --upstream "$(cat "$STATE/upstream")" --webcerts "$STATE/certs" > "$STATE/labnet.log" 2>&1 &
+    --upstream "$(cat "$STATE/upstream")" --webcerts "$STATE/certs" \
+    --cloud "$CLOUD" --cloudcert "$STATE/certs/cloud.crt" --cloudkey "$STATE/certs/cloud.key" > "$STATE/labnet.log" 2>&1 &
   echo $! > "$STATE/labnet.pid"
   for _ in $(seq 1 40); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.25; done
   running && grep -q "labnet ready" "$STATE/labnet.log" || fail "The lab services did not start. See $STATE/labnet.log"
@@ -173,6 +187,7 @@ start() {
   say "Passive DNS stand-ins: api.hackertarget.com, anubisdb.com and 10 more"
   say "Search stand-ins: search.example (search engine), web.archive.org (Wayback Machine)"
   say "Code stand-in: codehub.example and api.codehub.example (in place of GitHub)"
+  say "Cloud stand-ins: Amazon S3 and STS, Azure Storage, Google Cloud ($CLOUD)"
   say "Brightwell web servers: $(sed -n 's/^web servers: //p' "$STATE/labnet.log")"
   say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
 }
@@ -191,7 +206,7 @@ status() {
     printf 'Brightwell Lab is running (pid %s)\n' "$(cat "$STATE/labnet.pid")"
     printf '  %-10s %s (%s addresses)\n' "Interface" "$(cat "$STATE/iface")" "${#ADDRS[@]}"
     printf '  %-10s %s -> upstream %s\n' "Resolver" "$RESOLVER" "$(cat "$STATE/upstream")"
-    for s in "DNS:$RESOLVER:53" "WHOIS:$NOMINET:43" "WHOIS:$RIPE:43" "HTTPS:$HTTPS:443" "WEB:198.51.100.20:443"; do
+    for s in "DNS:$RESOLVER:53" "WHOIS:$NOMINET:43" "WHOIS:$RIPE:43" "HTTPS:$HTTPS:443" "CLOUD:$CLOUD:443" "WEB:198.51.100.20:443"; do
       IFS=: read -r name ip port <<< "$s"
       if (exec 3<>"/dev/tcp/$ip/$port") 2>/dev/null; then st=up; else st=DOWN; fi
       printf '  %-10s %-16s %s\n' "$name" "$ip:$port" "$st"

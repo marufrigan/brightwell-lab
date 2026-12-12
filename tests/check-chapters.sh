@@ -148,5 +148,29 @@ if command -v trufflehog >/dev/null; then
   check "TruffleHog: AWS and key"   "AWS PrivateKey"                "cd /tmp/ch11-repo && trufflehog git file://. --no-verification --json 2>/dev/null | jq -r .DetectorName | sort | xargs"
 fi
 
+echo; echo "== Chapter 12"
+S3=s3.amazonaws.com
+check "track page uses S3"          "brightwell-assets.s3.eu-west-2.amazonaws.com" "curl -s https://www.$D/track.html | grep -oE '[a-z0-9.-]+\.amazonaws\.com' | sort -u"
+check "S3 name has a CNAME"         "s3-r-w.eu-west-2.amazonaws.com" "dig +noall +answer brightwell-assets.s3.eu-west-2.amazonaws.com"
+check "no such bucket"              "NoSuchBucket"                  "curl -s https://brightwell-no-such-bucket.$S3/"
+check "backups bucket is private"   "AccessDenied"                  "curl -s https://brightwell-track-backups.$S3/"
+check "bucket region header"        "x-amz-bucket-region: us-east-1" "curl -sI https://brightwell-backup.$S3/"
+check "dev bucket lists files"      "exports/customers-2025-09.csv" "curl -s https://brightwell-track-dev.$S3/"
+check "dev bucket listing (v2)"     "<CommonPrefixes><Prefix>db/</Prefix>" "curl -s 'https://brightwell-track-dev.s3.eu-west-2.amazonaws.com/?list-type=2&delimiter=/'"
+check "README readable"             "TEST DATA ONLY"                "curl -s https://brightwell-track-dev.$S3/README.txt"
+check "wrong region redirects"      "PermanentRedirect"             "curl -s https://brightwell-track-dev.s3.us-east-1.amazonaws.com/"
+check "Azure account exists"        "192.0.2.90"                    "dig +short brightwelllogistics.blob.core.windows.net"
+check "Azure: unknown account"      "NXDOMAIN"                      "host brightwell.blob.core.windows.net"
+check "Azure: HTTPS only"           "does not support http"         "curl -sI http://brightwelllogistics.blob.core.windows.net/"
+check "Google: no bucket"           "NoSuchBucket"                  "curl -s https://storage.googleapis.com/brightwelllogistics"
+check "STS: key not valid"          "InvalidClientTokenId"          "curl -s -X POST -H 'Authorization: AWS4-HMAC-SHA256 Credential=lab' -d 'Action=GetCallerIdentity&Version=2011-06-15' https://sts.eu-west-2.amazonaws.com/"
+if command -v aws >/dev/null; then
+  check "aws: dev bucket top level" "PRE exports/"                  "aws s3 ls s3://brightwell-track-dev --no-sign-request --region eu-west-2"
+  check "aws: backups denied"       "AccessDenied"                  "aws s3 ls s3://brightwell-track-backups --no-sign-request --region eu-west-2"
+fi
+if command -v cloud_enum >/dev/null; then
+  check "cloud_enum: open bucket"   "OPEN S3 BUCKET: http://brightwell-track-dev.s3.amazonaws.com/" "cloud_enum -k brightwell-track -qs --disable-azure --disable-gcp -ns 192.0.2.53"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

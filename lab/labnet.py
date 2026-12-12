@@ -16,6 +16,8 @@ Runs, on lab-only addresses:
   * a Hunter.io API stand-in (api.hunter.io) that knows Brightwell's email addresses, for Chapter 9
   * a code hosting site (codehub.example) with its API (api.codehub.example), standing in for
     GitHub, for Chapter 11
+  * cloud stand-ins on 192.0.2.90 for Amazon S3 and STS, Azure Storage and Google Cloud's public
+    names, for Chapter 12
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -1047,6 +1049,223 @@ def start_web(certdir):
     return len(sites)
 
 
+
+# --------------------------------------------------------------------------- Cloud stand-ins (Chapter 12)
+# Amazon S3 and STS, Azure Storage and Google Cloud's public names, on 192.0.2.90. Each answers a
+# visitor with no key the way the real service does: S3 gives 404 NoSuchBucket for a name nobody owns,
+# 403 AccessDenied for a private bucket and an XML listing for a public one. Buckets are in
+# data/cloud.json. Fictional lab data only.
+S3_NS = "http://s3.amazonaws.com/doc/2006-03-01/"
+
+
+def load_cloud():
+    with open(os.path.join(DATA, "cloud.json")) as f:
+        return json.load(f)
+
+
+def _req_id(seed):
+    h = hashlib.sha256(seed.encode()).hexdigest().upper()
+    return h[:16], base64.b64encode(hashlib.sha256(("id2" + seed).encode()).digest() * 2).decode()[:76]
+
+
+class CloudHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    cloud = {}
+
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body=b"", ctype="application/xml", headers=None, reason=None):
+        if isinstance(body, str):
+            body = body.encode()
+        self.send_response_only(code, reason)
+        self.send_header("Date", self.date_time_string())
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        if body or self.command == "HEAD":
+            self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.dispatch()
+
+    def do_GET(self):
+        self.dispatch()
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        self.body = self.rfile.read(n) if n else b""
+        self.dispatch()
+
+    def dispatch(self):
+        host = (self.headers.get("Host") or "").split(":")[0].lower().rstrip(".")
+        u = urlsplit(self.path)
+        q = parse_qs(u.query, keep_blank_values=True)
+        if host.startswith("sts.") and host.endswith(".amazonaws.com"):
+            return self.sts()
+        m = re.match(r"^(?:(?P<b>[a-z0-9][a-z0-9.-]*)\.)?s3(?:[.-](?P<r>[a-z0-9-]+))?\.amazonaws\.com$", host)
+        if m and m.group("r") != "r-w" and not (m.group("r") or "").startswith("website"):
+            bucket, key = m.group("b"), u.path.lstrip("/")
+            if not bucket:                      # path-style: s3.amazonaws.com/bucket/key
+                bucket, _, key = key.partition("/")
+            from urllib.parse import unquote
+            return self.s3(bucket, unquote(key), m.group("r"), q)
+        m = re.match(r"^([a-z0-9]+)\.(blob|file|queue|table)\.core\.windows\.net$", host)
+        if m:
+            return self.azure(m.group(1), m.group(2), u.path, q)
+        if host == "storage.googleapis.com":
+            name = u.path.strip("/").split("/")[0]
+            return self.send(404, f"<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist.</Message><Details>No such bucket: {html.escape(name)}</Details></Error>")
+        return self.send(404, b"<!DOCTYPE html><html><head><title>Error 404 (Not Found)</title></head><body><p><b>404.</b> That's an error.</p><p>The requested URL was not found on this server.</p></body></html>\n",
+                         "text/html; charset=UTF-8")
+
+    # ------------------------------------------------------------------ S3
+    def s3_error(self, code, status, msg, bucket, extra="", region=None):
+        rid, hid = _req_id(f"{bucket}{self.path}{code}")
+        h = {"x-amz-request-id": rid, "x-amz-id-2": hid, "Server": "AmazonS3"}
+        if region:
+            h["x-amz-bucket-region"] = region
+        body = (f'<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>{code}</Code><Message>{msg}</Message>'
+                f'{extra}<RequestId>{rid}</RequestId><HostId>{hid}</HostId></Error>')
+        return self.send(status, body if self.command != "HEAD" else b"", "application/xml", h)
+
+    def s3(self, bucket, key, region, q):
+        buckets = self.cloud.get("s3", {})
+        b = buckets.get(bucket)
+        if not bucket or b is None:
+            return self.s3_error("NoSuchBucket", 404, "The specified bucket does not exist", bucket,
+                                 f"<BucketName>{html.escape(bucket or '')}</BucketName>")
+        breg = b["region"]
+        if region and region not in (breg, "external-1") and not (region == "us-east-1" and breg == "us-east-1"):
+            return self.s3_error("PermanentRedirect", 301,
+                                 "The bucket you are attempting to access must be addressed using the specified endpoint. Please send all future requests to this endpoint.",
+                                 bucket, f"<Endpoint>{bucket}.s3.{breg}.amazonaws.com</Endpoint><Bucket>{bucket}</Bucket>", breg)
+        rid, hid = _req_id(f"{bucket}{self.path}")
+        base = {"x-amz-id-2": hid, "x-amz-request-id": rid, "x-amz-bucket-region": breg, "Server": "AmazonS3"}
+        if self.command == "POST":
+            return self.s3_error("AccessDenied", 403, "Access Denied", bucket, region=breg)
+        if not key:
+            if any(k in q for k in ("acl", "policy", "location", "versioning", "website", "cors", "tagging", "uploads", "versions")):
+                return self.s3_error("AccessDenied", 403, "Access Denied", bucket, region=breg)
+            if not b.get("list"):
+                return self.s3_error("AccessDenied", 403, "Access Denied", bucket, region=breg)
+            if self.command == "HEAD":
+                return self.send(200, b"", "application/xml", base)
+            return self.send(200, self.s3_listing(bucket, b, q), "application/xml", dict(base, **{"x-amz-bucket-region": breg}))
+        obj = next((o for o in b["objects"] if o[0] == key), None)
+        if not b.get("read") or (obj is None and not b.get("list")):
+            return self.s3_error("AccessDenied", 403, "Access Denied", bucket)
+        if obj is None:
+            return self.s3_error("NoSuchKey", 404, "The specified key does not exist.", bucket,
+                                 f"<Key>{html.escape(key)}</Key>")
+        body = self.s3_body(obj)
+        h = {"x-amz-id-2": hid, "x-amz-request-id": rid, "Last-Modified": self.http_date(obj[2]),
+             "ETag": '"%s"' % hashlib.md5(body).hexdigest(), "x-amz-server-side-encryption": "AES256",
+             "Accept-Ranges": "bytes", "Server": "AmazonS3"}
+        ct = CTYPES.get(os.path.splitext(key)[1], "application/octet-stream")
+        if key.endswith(".txt"):
+            ct = "text/plain"
+        return self.send(200, body, ct, h)
+
+    @staticmethod
+    def s3_body(obj):
+        if len(obj) > 3:
+            return obj[3].encode()
+        return hashlib.sha256(obj[0].encode()).digest() * (obj[1] // 32) + b"\0" * (obj[1] % 32)
+
+    @staticmethod
+    def http_date(iso):
+        d = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%S.000Z")
+        return d.strftime("%a, %d %b %Y %H:%M:%S GMT")
+
+    def s3_listing(self, name, b, q):
+        from urllib.parse import quote
+        v2 = q.get("list-type", [""])[0] == "2"
+        prefix = q.get("prefix", [""])[0]
+        delim = q.get("delimiter", [""])[0]
+        enc = q.get("encoding-type", [""])[0] == "url"
+        e = (lambda s, safe="/": quote(s, safe=safe)) if enc else (lambda s, safe="/": html.escape(s))
+        contents, prefixes = [], []
+        for o in sorted(b["objects"]):
+            k = o[0]
+            if not k.startswith(prefix):
+                continue
+            rest = k[len(prefix):]
+            if delim and delim in rest:
+                p = prefix + rest.split(delim)[0] + delim
+                if p not in prefixes:
+                    prefixes.append(p)
+                continue
+            size = len(o[3].encode()) if len(o) > 3 else o[1]
+            etag = hashlib.md5(self.s3_body(o)).hexdigest()
+            contents.append(f"<Contents><Key>{e(k)}</Key><LastModified>{o[2]}</LastModified><ETag>&quot;{etag}&quot;</ETag>"
+                            f"<ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType>"
+                            f"<Size>{size}</Size><StorageClass>STANDARD</StorageClass></Contents>")
+        x = f'<?xml version="1.0" encoding="UTF-8"?>\n<ListBucketResult xmlns="{S3_NS}"><Name>{name}</Name><Prefix>{e(prefix)}</Prefix>'
+        if v2:
+            x += f"<KeyCount>{len(contents) + len(prefixes)}</KeyCount>"
+        else:
+            x += "<Marker></Marker>"
+        x += "<MaxKeys>1000</MaxKeys>"
+        if delim:
+            x += f"<Delimiter>{e(delim, '')}</Delimiter>"
+        if enc:
+            x += "<EncodingType>url</EncodingType>"
+        x += "<IsTruncated>false</IsTruncated>" + "".join(contents)
+        x += "".join(f"<CommonPrefixes><Prefix>{e(p)}</Prefix></CommonPrefixes>" for p in prefixes)
+        return x + "</ListBucketResult>"
+
+    # ------------------------------------------------------------------ STS
+    def sts(self):
+        """Every access key in the lab is fictional, and Brightwell disabled the leaked one in Chapter 11,
+        so GetCallerIdentity always answers as AWS does for a key that is not active."""
+        rid = "%s-%s-%s-%s-%s" % tuple(hashlib.md5(self.headers.get("Authorization", "none").encode()).hexdigest()[i:j]
+                                      for i, j in ((0, 8), (8, 12), (12, 16), (16, 20), (20, 32)))
+        if not self.headers.get("Authorization"):
+            code, msg = "MissingAuthenticationToken", "Request is missing Authentication Token"
+        else:
+            code, msg = "InvalidClientTokenId", "The security token included in the request is invalid."
+        ct = self.headers.get("Content-Type", "")
+        if "json" in ct:
+            return self.send(403, json.dumps({"__type": f"com.amazon.coral.service#{code}", "message": msg}),
+                             "application/x-amz-json-1.0", {"x-amzn-RequestId": rid, "x-amzn-query-error": f"{code};Sender"})
+        body = (f'<ErrorResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/">\n  <Error>\n    <Type>Sender</Type>\n'
+                f'    <Code>{code}</Code>\n    <Message>{msg}</Message>\n  </Error>\n  <RequestId>{rid}</RequestId>\n</ErrorResponse>\n')
+        return self.send(403, body, "text/xml", {"x-amzn-RequestId": rid})
+
+    # ------------------------------------------------------------------ Azure Storage
+    def azure(self, account, service, path, q):
+        acct = self.cloud.get("azure_storage", {}).get(account)
+        if acct is None:   # DNS does not resolve unknown accounts, so this is only reached by address
+            return self.send(400, b"", reason="The requested URI does not represent any resource on the server.")
+        https = self.server.scheme == "https"
+        if acct.get("https_only") and not https:
+            return self.send(400, b"", reason="The account being accessed does not support http.")
+        parts = [p for p in path.split("/") if p]
+        if not parts or service != "blob":
+            return self.send(400, b"", reason="Value for one of the query parameters specified in the request URI is invalid.")
+        cont = acct.get("containers", {}).get(parts[0])
+        if cont is None or not cont.get("public"):
+            return self.send(404, b"", reason="The specified resource does not exist.")
+        blobs = "".join(f"<Blob><Name>{html.escape(n)}</Name></Blob>" for n in cont.get("blobs", []))
+        return self.send(200, f'<?xml version="1.0" encoding="utf-8"?><EnumerationResults ContainerName="https://{account}.blob.core.windows.net/{parts[0]}"><Blobs>{blobs}</Blobs><NextMarker /></EnumerationResults>')
+
+
+def start_cloud(ip, cert, key):
+    CloudHandler.cloud = load_cloud()
+    for port, scheme in ((80, "http"), (443, "https")):
+        srv = QuickHTTPServer((ip, port), CloudHandler)
+        if scheme == "https":
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(cert, key)
+            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        srv.scheme = scheme
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+
 # --------------------------------------------------------------------------- main
 class QuickHTTPServer(ThreadingHTTPServer):
     """HTTPServer.server_bind does a reverse DNS lookup of its own address, which can hang
@@ -1072,6 +1291,9 @@ def main():
     ap.add_argument("--key", required=True)
     ap.add_argument("--upstream", default="")
     ap.add_argument("--webcerts", default="")
+    ap.add_argument("--cloud", default="")
+    ap.add_argument("--cloudcert", default="")
+    ap.add_argument("--cloudkey", default="")
     a = ap.parse_args()
 
     resolver = LabResolver(os.path.join(DATA, "zone.json"), a.upstream)
@@ -1093,6 +1315,10 @@ def main():
 
     if a.webcerts:
         print(f"web servers: {start_web(a.webcerts)}", flush=True)
+
+    if a.cloud:
+        start_cloud(a.cloud, a.cloudcert, a.cloudkey)
+        print(f"cloud stand-ins: {a.cloud}", flush=True)
 
     print("labnet ready", flush=True)
     while True:
