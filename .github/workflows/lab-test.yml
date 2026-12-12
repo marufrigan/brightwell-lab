@@ -22,7 +22,7 @@ jobs:
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
             golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
             wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog \
-            awscli cloud-enum swaks
+            awscli cloud-enum swaks libnet-ssleay-perl libio-socket-ssl-perl
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
