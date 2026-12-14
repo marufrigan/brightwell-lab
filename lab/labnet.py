@@ -1083,6 +1083,7 @@ def start_web(certdir, active=None):
                 srv = QuickHTTPServer((ip, port), WebHandler)
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 ctx.load_cert_chain(crt, key)
+                ctx.num_tickets = 0
                 srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
                 srv.scheme = "https"
                 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -1616,7 +1617,9 @@ def start_mail(ip, cert, key):
 # --------------------------------------------------------------------------- main
 class QuickHTTPServer(ThreadingHTTPServer):
     """HTTPServer.server_bind does a reverse DNS lookup of its own address, which can hang
-    while the lab resolver is being set up. Skip it."""
+    while the lab resolver is being set up. Skip it. The listen queue is as long as a real web
+    server's: Python's default of 5 drops connections when Nmap probes many ports at once."""
+    request_queue_size = 128
     def server_bind(self):
         socketserver.TCPServer.server_bind(self)
         host, port = self.server_address[:2]
@@ -1640,6 +1643,7 @@ class QuickHTTPServer(ThreadingHTTPServer):
 
 class TS(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
+    request_queue_size = 128
     daemon_threads = True
 
 

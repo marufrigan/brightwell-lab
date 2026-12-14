@@ -139,7 +139,9 @@ run "$WS" "checkdmarc gov.uk -o email/real-govuk.json; jq -r '.. | (.warnings? /
 run "$WS" "jq . email/real-ncsc.json | head -150"
 
 # Chapter 14. scanme.nmap.org is the Nmap project's own test machine: the project allows people to
-# scan it for testing, up to about a dozen scans a day. Four light scans per run, nothing more.
+# scan it for testing, up to about a dozen scans a day. Four light scans, only when SCANME=1 is set
+# (the book's figures were captured on 14 December 2026), so routine CI runs leave it alone.
+[ "${SCANME:-0}" = 1 ] || exit 0
 fig fig14-r1
 run "$WS" "sudo nmap scanme.nmap.org"
 run "$WS" "sudo nmap -Pn scanme.nmap.org"
