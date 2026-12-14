@@ -271,6 +271,9 @@ active() {   # Chapter 14 onwards: Brightwell on Monday 25 January 2027
   for a in $(active_list removed); do ip addr del "$a/32" dev "$dev" 2>/dev/null || true; done
   say "Old Exchange server (198.51.100.25) unplugged; Remote Desktop server (198.51.100.68) closed"
   add_firewall
+  if [ "$dev" = "$IFACE" ]; then   # unused Brightwell addresses go nowhere, so they never answer
+    ip route replace 198.51.100.0/27 dev "$IFACE"; ip route replace 198.51.100.64/28 dev "$IFACE"
+  fi
   say "Firewall on: only Brightwell's published ports answer (nftables table '$NFT_TABLE')"
   say "Starting services (the first time takes up to a minute while lab keys are made)"
   start_labnet
@@ -286,6 +289,7 @@ passive() {   # back to the passive weeks
   rm -f "$STATE/phase"
   remove_firewall
   local dev a; dev=$(cat "$STATE/iface")
+  if [ "$dev" = "$IFACE" ]; then ip route del 198.51.100.0/27 dev "$IFACE" 2>/dev/null || true; ip route del 198.51.100.64/28 dev "$IFACE" 2>/dev/null || true; fi
   for a in "${ADDRS[@]}"; do ip addr add "$a/32" dev "$dev" 2>/dev/null || true; done
   start_labnet
   say "Ready."

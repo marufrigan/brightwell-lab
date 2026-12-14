@@ -1078,7 +1078,7 @@ def start_web(certdir, active=None):
                 srv = QuickHTTPServer((ip, port), WebHandler)
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 ctx.load_cert_chain(crt, key)
-                srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+                srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
                 srv.scheme = "https"
                 threading.Thread(target=srv.serve_forever, daemon=True).start()
         if site.get("http"):
@@ -1463,7 +1463,7 @@ def start_cloud(ip, cert, key):
         if scheme == "https":
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             ctx.load_cert_chain(cert, key)
-            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+            srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
         srv.scheme = scheme
         threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -1617,6 +1617,21 @@ class QuickHTTPServer(ThreadingHTTPServer):
         host, port = self.server_address[:2]
         self.server_name, self.server_port = host, port
 
+    def finish_request(self, request, client_address):
+        """Do the TLS handshake in the request's own thread, not in the accept loop. Otherwise one
+        client that connects but never starts TLS (Nmap's version scan does this on purpose) holds up
+        every other connection to the same port."""
+        if isinstance(request, ssl.SSLSocket):
+            try:
+                request.settimeout(20)
+                request.do_handshake()
+            except (OSError, ssl.SSLError):
+                return
+        super().finish_request(request, client_address)
+
+    def handle_error(self, request, client_address):
+        pass
+
 
 class TS(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
@@ -1660,7 +1675,7 @@ def main():
     httpd = QuickHTTPServer((a.https, 443), RdapHandler)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(a.cert, a.key)
-    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True, do_handshake_on_connect=False)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     if a.webcerts:
