@@ -5,20 +5,28 @@ set -u
 XML="$1"; OUT="$2"
 zenmap -f "$XML" > "$OUT/zenmap-app.log" 2>&1 &
 ZPID=$!
-sleep 30
+sleep 25
 echo "zenmap running: $(kill -0 $ZPID 2>/dev/null && echo yes || echo no)"
-xwininfo -root -tree 2>&1 | grep -E '^\s+0x' | head -20
+# As a normal user Zenmap first shows a "Non-root user" notice: press its OK button.
+for i in 1 2 3; do
+  D=$(xdotool search --name 'Non-root' 2>/dev/null | head -1)
+  [ -z "$D" ] && break
+  echo "closing notice $D"
+  xdotool mousemove 199 128 click 1; sleep 3
+done
 W=$(xdotool search --name 'Zenmap' 2>/dev/null | tail -1)
 echo "window: ${W:-none}"
 if [ -n "$W" ]; then
   xdotool windowmove "$W" 0 0 2>&1; xdotool windowsize "$W" 1200 780 2>&1
-  xdotool windowfocus "$W" 2>&1
   sleep 3
+  xdotool getwindowgeometry "$W" 2>&1
 fi
 import -window root "$OUT/zenmap-1.png"
-# Move through the result tabs (Nmap Output, Ports / Hosts, Topology, Host Details, Scans)
+# Click into the window so it has the keyboard, then step through the result tabs
+# (Nmap Output, Ports / Hosts, Topology, Host Details, Scans).
+xdotool mousemove 700 500 click 1; sleep 1
 for n in 2 3 4 5; do
-  [ -n "$W" ] && xdotool key --window "$W" ctrl+Page_Down
+  xdotool key ctrl+Page_Down
   sleep 3
   import -window root "$OUT/zenmap-$n.png"
 done
