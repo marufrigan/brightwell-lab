@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Brightwell Lab - start, stop and check the lab "mini internet" on this Kali machine.
 # Usage: sudo ./lab.sh start | sudo ./lab.sh stop | ./lab.sh status
+#        sudo ./lab.sh active   (Chapter 14 onwards: Brightwell when the active testing window opens)
+#        sudo ./lab.sh passive  (back to the passive weeks, Chapters 2 to 13)
 set -euo pipefail
 
 LAB_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +21,8 @@ ADDRS=(192.0.2.53 192.0.2.43 192.0.2.44 192.0.2.80 192.0.2.90 192.0.2.25
        203.0.113.10 203.0.113.24 203.0.113.53 203.0.113.54
        198.51.100.10 198.51.100.20 198.51.100.21 198.51.100.22 198.51.100.25 198.51.100.30
        198.51.100.65 198.51.100.66 198.51.100.67 198.51.100.69 198.51.100.70)
+ACTIVE_JSON="$LAB_DIR/lab/data/active.json"
+NFT_TABLE=brightwell_lab
 CA_NAME=brightwell-lab-ca
 WHOIS_CONF=/etc/whois.conf
 
@@ -174,10 +178,66 @@ remove_whois_conf() {
 
 running() { [ -f "$STATE/labnet.pid" ] && [ -d "/proc/$(cat "$STATE/labnet.pid")" ]; }
 
+start_labnet() {   # start the lab services; in the active phase, as on Monday 25 January 2027
+  local extra=() wait=40
+  if [ "$(cat "$STATE/phase" 2>/dev/null)" = active ]; then extra=(--active); wait=360; fi
+  nohup python3 "$LAB_DIR/lab/labnet.py" --dns "$RESOLVER" "$NS1" "$NS2" \
+    --nominet "$NOMINET" --ripe "$RIPE" --https "$HTTPS" \
+    --cert "$STATE/certs/server.crt" --key "$STATE/certs/server.key" \
+    --upstream "$(cat "$STATE/upstream")" --webcerts "$STATE/certs" \
+    --cloud "$CLOUD" --cloudcert "$STATE/certs/cloud.crt" --cloudkey "$STATE/certs/cloud.key" \
+    --mail "$MAIL" --mailcert "$STATE/certs/mail.crt" --mailkey "$STATE/certs/mail.key" \
+    ${extra[@]+"${extra[@]}"} > "$STATE/labnet.log" 2>&1 &
+  echo $! > "$STATE/labnet.pid"
+  for _ in $(seq 1 "$wait"); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.25; done
+  running && grep -q "labnet ready" "$STATE/labnet.log" || fail "The lab services did not start. See $STATE/labnet.log"
+}
+
+stop_labnet() {
+  if running; then
+    local pid; pid=$(cat "$STATE/labnet.pid")
+    kill "$pid" 2>/dev/null || true
+    for _ in $(seq 1 40); do [ -d "/proc/$pid" ] || break; sleep 0.25; done
+  fi
+  rm -f "$STATE/labnet.pid"
+}
+
+active_list() {   # active_list removed | rules: read lab/data/active.json
+  python3 - "$ACTIVE_JSON" "$1" <<'PY'
+import json, sys
+a = json.load(open(sys.argv[1]))
+if sys.argv[2] == "removed":
+    print(" ".join(a["removed"]))
+else:
+    fw = a["firewall"]
+    print(", ".join(f"{ip} . {p}" for ip, ports in fw["open"].items() for p in ports))
+    print(", ".join(fw["ranges"]))
+PY
+}
+
+add_firewall() {   # drop everything sent to Brightwell's ranges except the open ports in active.json
+  local rules allowed ranges
+  rules=$(active_list rules); allowed=$(sed -n 1p <<< "$rules"); ranges=$(sed -n 2p <<< "$rules")
+  nft delete table inet "$NFT_TABLE" 2>/dev/null || true
+  nft -f - <<NFT
+table inet $NFT_TABLE {
+  chain input {
+    type filter hook input priority -10; policy accept;
+    ct state established,related accept
+    ip daddr . tcp dport { $allowed } accept
+    ip daddr { $ranges } drop
+  }
+}
+NFT
+}
+
+remove_firewall() { if command -v nft >/dev/null; then nft delete table inet "$NFT_TABLE" 2>/dev/null || true; fi; }
+
 start() {
   need_root start; check_deps
   running && { say "The lab is already running."; exit 0; }
   mkdir -p "$STATE"
+  rm -f "$STATE/phase"
   say "Brightwell Lab: starting"
   add_addresses
   say "Network: ${#ADDRS[@]} lab addresses added to interface '$(cat "$STATE/iface")'"
@@ -186,15 +246,7 @@ start() {
   set_resolver
   say "DNS resolver: $RESOLVER (other names forwarded to ${up_disp:-$(cat "$STATE/upstream")})"
   set_whois_conf
-  nohup python3 "$LAB_DIR/lab/labnet.py" --dns "$RESOLVER" "$NS1" "$NS2" \
-    --nominet "$NOMINET" --ripe "$RIPE" --https "$HTTPS" \
-    --cert "$STATE/certs/server.crt" --key "$STATE/certs/server.key" \
-    --upstream "$(cat "$STATE/upstream")" --webcerts "$STATE/certs" \
-    --cloud "$CLOUD" --cloudcert "$STATE/certs/cloud.crt" --cloudkey "$STATE/certs/cloud.key" \
-    --mail "$MAIL" --mailcert "$STATE/certs/mail.crt" --mailkey "$STATE/certs/mail.key" > "$STATE/labnet.log" 2>&1 &
-  echo $! > "$STATE/labnet.pid"
-  for _ in $(seq 1 40); do grep -q "labnet ready" "$STATE/labnet.log" 2>/dev/null && break; sleep 0.25; done
-  running && grep -q "labnet ready" "$STATE/labnet.log" || fail "The lab services did not start. See $STATE/labnet.log"
+  start_labnet
   say "WHOIS stand-ins: whois.nic.uk, whois.ripe.net"
   say "RDAP stand-ins: rdap.nominet.uk, rdap.db.ripe.net, data.iana.org"
   say "Certificate search stand-in: crt.sh"
@@ -207,11 +259,44 @@ start() {
   say "Ready. Run 'sudo ./lab.sh stop' to remove everything."
 }
 
+active() {   # Chapter 14 onwards: Brightwell on Monday 25 January 2027
+  need_root active; check_deps
+  command -v nft >/dev/null || fail "Missing: nft. Install with: sudo apt install -y nftables"
+  python3 -c 'import paramiko' 2>/dev/null || fail "Missing: python3-paramiko. Install with: sudo apt install -y python3-paramiko"
+  running || start
+  say "Brightwell Lab: switching to the active testing window (Monday 25 January 2027)"
+  stop_labnet
+  echo active > "$STATE/phase"
+  local dev a; dev=$(cat "$STATE/iface")
+  for a in $(active_list removed); do ip addr del "$a/32" dev "$dev" 2>/dev/null || true; done
+  say "Old Exchange server (198.51.100.25) unplugged; Remote Desktop server (198.51.100.68) closed"
+  add_firewall
+  say "Firewall on: only Brightwell's published ports answer (nftables table '$NFT_TABLE')"
+  say "Starting services (the first time takes up to a minute while lab keys are made)"
+  start_labnet
+  say "FortiGate VPNs on ports 443 and 10443, SSH on dev and git.dev"
+  say "Ready for Nmap. Run 'sudo ./lab.sh passive' to go back to Chapters 2 to 13."
+}
+
+passive() {   # back to the passive weeks
+  need_root passive
+  running || { start; return; }
+  say "Brightwell Lab: switching back to the passive weeks (Chapters 2 to 13)"
+  stop_labnet
+  rm -f "$STATE/phase"
+  remove_firewall
+  local dev a; dev=$(cat "$STATE/iface")
+  for a in "${ADDRS[@]}"; do ip addr add "$a/32" dev "$dev" 2>/dev/null || true; done
+  start_labnet
+  say "Ready."
+}
+
 stop() {
   need_root stop
   say "Brightwell Lab: stopping"
-  if running; then kill "$(cat "$STATE/labnet.pid")" 2>/dev/null || true; fi
-  rm -f "$STATE/labnet.pid"
+  stop_labnet
+  rm -f "$STATE/phase"
+  remove_firewall
   restore_resolver; remove_whois_conf; remove_certs; remove_addresses
   say "Resolver, WHOIS settings, certificate and lab addresses removed."
 }
@@ -219,6 +304,11 @@ stop() {
 status() {
   if running; then
     printf 'Brightwell Lab is running (pid %s)\n' "$(cat "$STATE/labnet.pid")"
+    if [ "$(cat "$STATE/phase" 2>/dev/null)" = active ]; then
+      printf '  %-10s %s\n' "Phase" "active testing window (Chapter 14 onwards)"
+    else
+      printf '  %-10s %s\n' "Phase" "passive weeks (Chapters 2 to 13)"
+    fi
     printf '  %-10s %s (%s addresses)\n' "Interface" "$(cat "$STATE/iface")" "${#ADDRS[@]}"
     printf '  %-10s %s -> upstream %s\n' "Resolver" "$RESOLVER" "$(cat "$STATE/upstream")"
     for s in "DNS:$RESOLVER:53" "WHOIS:$NOMINET:43" "WHOIS:$RIPE:43" "HTTPS:$HTTPS:443" "CLOUD:$CLOUD:443" "SMTP:$MAIL:25" "WEB:198.51.100.20:443"; do
@@ -235,5 +325,7 @@ case "${1:-}" in
   start) start ;;
   stop) stop ;;
   status) status ;;
-  *) echo "Usage: sudo ./lab.sh start | sudo ./lab.sh stop | ./lab.sh status"; exit 1 ;;
+  active) active ;;
+  passive) passive ;;
+  *) echo "Usage: sudo ./lab.sh start | stop | active | passive, or ./lab.sh status"; exit 1 ;;
 esac

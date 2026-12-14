@@ -1,0 +1,31 @@
+{
+  "_comment": "Chapter 14 onwards: Brightwell as it stands on Monday 25 January 2027, when the active testing window opens. 'sudo ./lab.sh active' switches the lab to this state and 'sudo ./lab.sh passive' switches it back. The old Exchange server (.25) was unplugged on Wednesday 13 January and the Remote Desktop server (.68) was closed on Friday 15 January (Chapter 8), so neither answers. A firewall in front of the Brightwell ranges lets through only the ports below, as Brightwell's FortiGates do: every other port is dropped (filtered). Fictional lab data only.",
+  "removed": ["198.51.100.25"],
+  "firewall": {
+    "ranges": ["198.51.100.0/27", "198.51.100.64/28"],
+    "open": {
+      "198.51.100.10": [443, 10443],
+      "198.51.100.20": [80, 443],
+      "198.51.100.21": [443],
+      "198.51.100.22": [443],
+      "198.51.100.30": [80],
+      "198.51.100.65": [443, 10443],
+      "198.51.100.66": [22, 443],
+      "198.51.100.67": [443],
+      "198.51.100.69": [22, 443],
+      "198.51.100.70": [80]
+    }
+  },
+  "web": {
+    "198.51.100.10": {"server": "xxxxxxxx-xxxxx", "cert": "forti", "extra_https_ports": [10443],
+                      "factory_cert": {"cn": "FG100FTK21004512", "not_before": "2021-06-14", "not_after": "2038-01-19"}},
+    "198.51.100.65": {"server": "xxxxxxxx-xxxxx", "cert": "forti", "extra_https_ports": [10443],
+                      "factory_cert": {"cn": "FGT60FTK22091733", "not_before": "2022-09-02", "not_after": "2038-01-19"}},
+    "198.51.100.22": {"tomcat": true},
+    "198.51.100.30": {"allow": "GET,HEAD,POST,OPTIONS,TRACE"}
+  },
+  "ssh": {
+    "198.51.100.66": {"banner": "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5", "auth": "publickey,password"},
+    "198.51.100.69": {"banner": "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5", "auth": "publickey"}
+  }
+}

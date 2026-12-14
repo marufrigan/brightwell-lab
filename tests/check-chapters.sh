@@ -194,5 +194,25 @@ if command -v checkdmarc >/dev/null; then
   check "checkdmarc: p=none warning" "A p tag value of none"        "checkdmarc $D"
 fi
 
+echo; echo "== Chapter 14 (active phase: needs root, nmap and nftables)"
+if [ "$(id -u)" -eq 0 ] && command -v nmap >/dev/null && command -v nft >/dev/null && python3 -c 'import paramiko' 2>/dev/null; then
+  "$REPO/lab.sh" active > /dev/null
+  check "Exchange gone (.25 down)"    "0 hosts up"                    "nmap -sn 198.51.100.25"
+  check "VPN: 443 open"               "443/tcp open"                  "nmap -p 443 198.51.100.10"
+  check "VPN: port 80 filtered"       "80/tcp filtered"               "nmap -p 80 198.51.100.10"
+  check "VPN: 10443 open"             "10443/tcp open"                "nmap -p 10443 198.51.100.65"
+  check "VPN: FortiGate version"      "Fortinet"                      "nmap -sV -p 443 198.51.100.10"
+  check "VPN: factory certificate"    "commonName=FG100FTK21004512"   "nmap -sC -p 443 198.51.100.10"
+  check "Jira version"                "Atlassian JIRA 9.4.8"          "nmap -sV -p 443 198.51.100.22"
+  check "old: Apache 2.2.15"          "Apache httpd 2.2.15"           "nmap -sV -p 80 198.51.100.30"
+  check "old: TRACE allowed"          "TRACE"                         "nmap -sC -p 80 198.51.100.30"
+  check "dev: OpenSSH"                "OpenSSH 9.6p1"                 "nmap -sV -p 22 198.51.100.66"
+  check "dev: host keys"              "(ED25519)"                     "nmap -sC -p 22 198.51.100.66"
+  "$REPO/lab.sh" passive > /dev/null
+  check "passive again: .25 answers"  "X-OWA-Version: 15.0.1497.2"   "curl -skIL https://198.51.100.25/"
+else
+  echo "   (skipped)"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

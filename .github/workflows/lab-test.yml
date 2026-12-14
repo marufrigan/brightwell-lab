@@ -22,7 +22,8 @@ jobs:
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates mawk procps \
             golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
             wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog \
-            awscli cloud-enum swaks libnet-ssleay-perl libio-socket-ssl-perl
+            awscli cloud-enum swaks libnet-ssleay-perl libio-socket-ssl-perl \
+            nmap nftables python3-paramiko sudo zenmap xvfb xauth xdotool imagemagick fonts-dejavu-core adwaita-icon-theme
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -31,6 +32,7 @@ jobs:
           curl --version | head -1
           jq --version
           python3 --version
+          nmap --version | head -1
       - name: Start the lab
         env:
           LAB_NOW: "2027-01-11 09:12:44"   # fixes the time shown in WHOIS replies, as in the book
@@ -44,6 +46,7 @@ jobs:
       - name: Capture the book's figures as the kali user
         run: |
           useradd -m -s /bin/bash kali
+          echo 'kali ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/kali   # as on Kali, kali can use sudo (Chapter 14)
           cp -r "$GITHUB_WORKSPACE" /home/kali/brightwell-lab && chown -R kali:kali /home/kali/brightwell-lab
           git clone --depth 1 https://github.com/urbanadventurer/username-anarchy /opt/username-anarchy
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
@@ -68,10 +71,20 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch12.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch13.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch14.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
           echo '@@BEGIN-LAB-START'; cat figures/lab-start.txt; echo '@@BEGIN-FIGURES'; cat figures/figures.txt; echo '@@END-FIGURES'
+      - name: Print the Zenmap screenshots (Chapter 14)
+        if: always()
+        run: |
+          cat /home/kali/shots/zenmap.log 2>/dev/null || true
+          for f in /home/kali/shots/*.png; do
+            [ -f "$f" ] || continue
+            echo "@@PNG fig14-$(basename "$f" .png)"; base64 -w0 "$f"; echo
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: kali-figures

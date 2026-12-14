@@ -25,6 +25,7 @@ documentation (192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24), so none of the
 | People | 192.0.2.80:443 | `api.hunter.io`, the Hunter.io API (Chapter 9): the email addresses Hunter knows for Brightwell, on a Free plan. Any API key works. |
 | Cloud | 192.0.2.90:80, 443 | Stand-ins for Amazon S3 and STS, Azure Storage and Google Cloud's public names (Chapter 12), from `lab/data/cloud.json`. While the lab runs, `*.s3.amazonaws.com` and the other cloud names answer from the lab, as S3 answers a visitor with no key: `NoSuchBucket`, `AccessDenied` or a public listing. Stop the lab to reach the real services again. |
 | Code | 192.0.2.80:443 | `codehub.example` and `api.codehub.example`, a small stand-in for GitHub (Chapter 11): Tom Riley's public repositories, which `git clone` can download, and a REST API in GitHub's shape. Code search needs a token, as on GitHub; any token works. |
+| Active week | 198.51.100.x | With `sudo ./lab.sh active` (Chapter 14): Brightwell's firewall, the FortiGate VPNs on ports 443 and 10443, SSH on dev and git.dev, and answers to Nmap's version probes as the real products give them. Settings in `lab/data/active.json`. |
 | Mail | 192.0.2.25:25 | Brightwell's Microsoft 365 mail server, `brightwelllogistics-co-uk.mail.protection.outlook.com` (Chapter 13). It answers SMTP as Exchange Online does, offers STARTTLS, and rejects unknown recipients at `RCPT TO` (`lab/data/mail.json` lists the mailboxes). It throws away anything sent to it. The lab DNS also answers for `spf.protection.outlook.com`. |
 
 ## Requirements
@@ -60,6 +61,17 @@ checks use `swaks --quit-after RCPT`, which hangs up before any email is sent. M
 block outgoing connections to port 25, so on the real internet swaks may not connect at all; in the lab it
 always works, because the mail server is on your own machine.
 
+Chapter 14 uses Nmap and Zenmap (`sudo apt install -y nmap zenmap`). Nmap is active: it sends packets to
+its targets, so the book's rule applies here too: scan only what you have written permission to scan.
+For Chapter 14 onwards, switch the lab to the active testing window with `sudo ./lab.sh active`, which needs
+`sudo apt install -y nftables python3-paramiko`. The lab then shows Brightwell as it stood on Monday 25 January
+2027: the old Exchange server (198.51.100.25) is unplugged, a firewall in front of Brightwell's two ranges
+lets through only the ports in `lab/data/active.json` (every other port is *filtered*, as behind a real
+FortiGate), the FortiGate VPNs answer on ports 443 and 10443 with their factory certificates, and dev and
+git.dev run SSH. The firewall is an nftables table called `brightwell_lab`, which only touches traffic to
+Brightwell's lab ranges. `sudo ./lab.sh passive` switches back for Chapters 2 to 13, and `stop` removes it too.
+Every target is an address on your own machine, so scans finish far faster than on the internet.
+
 ## Use
 
 ```bash
@@ -67,6 +79,8 @@ git clone https://github.com/marufrigan/brightwell-lab.git ~/brightwell-lab
 cd ~/brightwell-lab
 sudo ./lab.sh start     # add lab addresses, certificate, resolver and services
 ./lab.sh status         # check everything is up
+sudo ./lab.sh active    # Chapter 14 onwards: Brightwell when the active testing window opens
+sudo ./lab.sh passive   # back to the passive weeks (Chapters 2 to 13)
 sudo ./lab.sh stop      # remove everything and restore your settings
 ```
 

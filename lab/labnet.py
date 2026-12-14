@@ -21,6 +21,11 @@ Runs, on lab-only addresses:
   * a stand-in for Brightwell's Microsoft 365 mail server (Exchange Online Protection) on 192.0.2.25,
     port 25, for Chapter 13. It answers SMTP as Microsoft's does, including STARTTLS, and rejects
     unknown recipients at RCPT TO. It keeps nothing: any message sent to it is thrown away.
+  * with --active (Chapter 14 onwards, 'sudo ./lab.sh active'): Brightwell as it stands when the
+    active testing window opens, for Nmap. The old Exchange server is gone, the FortiGates answer on
+    ports 443 and 10443 with their factory certificates, dev and git.dev run SSH, and the web servers
+    answer Nmap's version probes as the real products do. Settings in data/active.json; lab.sh adds
+    the firewall that makes every other port "filtered".
 
 Everything here is fictional lab data. Nothing describes a real network.
 """
@@ -982,12 +987,21 @@ class WebHandler(BaseHTTPRequestHandler):
 
     def respond(self, code, body=b"", ctype="text/html; charset=utf-8", extra=None):
         site = self.site
-        self.send_response_only(code)
-        self.send_header("Date", self.date_time_string())
-        if site.get("server"):
-            self.send_header("Server", site["server"])
-        for k, v in (extra or {}).items():
-            self.send_header(k, v)
+        if site.get("tomcat"):
+            # Jira runs on Tomcat, which sends no reason phrase ("HTTP/1.1 200 ") and its own
+            # headers before the date. Nmap's version detection recognises Jira by exactly this.
+            self.log_request(code)
+            self._headers_buffer = [f"{self.protocol_version} {code} \r\n".encode("latin-1")]
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.send_header("Date", self.date_time_string())
+        else:
+            self.send_response_only(code)
+            self.send_header("Date", self.date_time_string())
+            if site.get("server"):
+                self.send_header("Server", site["server"])
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
         if body or code != 304:
             self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -997,6 +1011,15 @@ class WebHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         self.do_GET()
+
+    def do_OPTIONS(self):
+        """Apache answers OPTIONS with the methods it allows (Nmap's http-methods script asks)."""
+        self.site = site = self.sites[self.server.server_address[0]]
+        if site.get("allow"):
+            return self.respond(200, ctype="httpd/unix-directory", extra={"Allow": site["allow"]})
+        body = (b"<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n"
+                b"<hr><center>" + site.get("server", "").split(" ")[0].encode() + b"</center>\r\n</body>\r\n</html>\r\n")
+        return self.respond(405, body)
 
     def do_GET(self):
         self.site = site = self.sites[self.server.server_address[0]]
@@ -1034,23 +1057,199 @@ class WebHandler(BaseHTTPRequestHandler):
         return self.respond(404, body)
 
 
-def start_web(certdir):
-    """Start every lab website: HTTPS on port 443 and/or HTTP on port 80 of its own address."""
-    WebHandler.sites = sites = load_sites()
+def start_web(certdir, active=None):
+    """Start every lab website: HTTPS on port 443 and/or HTTP on port 80 of its own address.
+    With active (data/active.json), leave out removed hosts and apply the Chapter 14 settings."""
+    sites = load_sites()
+    if active:
+        for ip in active.get("removed", []):
+            sites.pop(ip, None)
+        for ip, over in active.get("web", {}).items():
+            if ip in sites:
+                sites[ip] = {**sites[ip], **over}
+    WebHandler.sites = sites
     for ip, site in sites.items():
         if site.get("https"):
-            srv = QuickHTTPServer((ip, 443), WebHandler)
-            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            ctx.load_cert_chain(os.path.join(certdir, f"web-{ip}.crt"), os.path.join(certdir, f"web-{ip}.key"))
-            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
-            srv.scheme = "https"
-            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            if site.get("cert") == "forti":
+                crt, key = factory_cert(certdir, ip, site["factory_cert"])
+            else:
+                crt, key = os.path.join(certdir, f"web-{ip}.crt"), os.path.join(certdir, f"web-{ip}.key")
+            for port in [443] + site.get("extra_https_ports", []):
+                srv = QuickHTTPServer((ip, port), WebHandler)
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.load_cert_chain(crt, key)
+                srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+                srv.scheme = "https"
+                threading.Thread(target=srv.serve_forever, daemon=True).start()
         if site.get("http"):
             srv = QuickHTTPServer((ip, 80), WebHandler)
             srv.scheme = "http"
             threading.Thread(target=srv.serve_forever, daemon=True).start()
     return len(sites)
 
+
+
+# --------------------------------------------------------------------------- Active week (Chapter 14)
+# Keys and certificates here are made from fixed seeds, so every reader's lab has the same SSH host
+# keys and the same FortiGate certificates, and Nmap prints the same fingerprints as the book.
+# They are lab keys only: they protect nothing.
+@__import__("functools").lru_cache(maxsize=None)
+def det_rsa(label, bits=2048):
+    """An RSA key that is the same every time for the same label (deterministic prime search)."""
+    import random
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    rng = random.Random(hashlib.sha256(("brightwell-lab rsa " + label).encode()).digest())
+
+    def is_prime(n):
+        if n < 2:
+            return False
+        for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+            if n % p == 0:
+                return n == p
+        d, r = n - 1, 0
+        while d % 2 == 0:
+            d //= 2; r += 1
+        for _ in range(24):
+            x = pow(rng.randrange(2, n - 2), d, n)
+            if x in (1, n - 1):
+                continue
+            for _ in range(r - 1):
+                x = pow(x, 2, n)
+                if x == n - 1:
+                    break
+            else:
+                return False
+        return True
+
+    def prime(nbits):
+        while True:
+            c = rng.getrandbits(nbits) | (3 << (nbits - 2)) | 1
+            if c % 65537 != 1 and is_prime(c):
+                return c
+
+    e = 65537
+    p, q = prime(bits // 2), prime(bits // 2)
+    if p < q:
+        p, q = q, p
+    d = pow(e, -1, (p - 1) * (q - 1))
+    nums = rsa.RSAPrivateNumbers(p, q, d, rsa.rsa_crt_dmp1(d, p), rsa.rsa_crt_dmq1(d, q), rsa.rsa_crt_iqmp(p, q),
+                                 rsa.RSAPublicNumbers(e, p * q))
+    return nums.private_key()
+
+
+def factory_cert(certdir, ip, spec):
+    """A FortiGate's factory certificate: self-made, issued by 'fortinet-subca2001', named after the
+    unit's serial number. Same bytes every time, so the SHA-1 fingerprint matches the book."""
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+    from cryptography.hazmat.primitives import hashes, serialization
+    crt, key = os.path.join(certdir, f"forti-{ip}.crt"), os.path.join(certdir, f"forti-{ip}.key")
+    if os.path.exists(crt) and os.path.exists(key):
+        return crt, key
+
+    def name(ou, cn):
+        return x509.Name([x509.NameAttribute(NameOID.COUNTRY_NAME, "US"),
+                          x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, "California"),
+                          x509.NameAttribute(NameOID.LOCALITY_NAME, "Sunnyvale"),
+                          x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Fortinet"),
+                          x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, ou),
+                          x509.NameAttribute(NameOID.COMMON_NAME, cn),
+                          x509.NameAttribute(NameOID.EMAIL_ADDRESS, "support@fortinet.com")])
+    ca_key, leaf_key = det_rsa("fortinet-subca2001"), det_rsa("forti " + spec["cn"])
+    when = lambda d: datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    serial = int.from_bytes(hashlib.sha256(spec["cn"].encode()).digest()[:8], "big")
+    cert = (x509.CertificateBuilder()
+            .subject_name(name("FortiGate", spec["cn"]))
+            .issuer_name(name("Certificate Authority", "fortinet-subca2001"))
+            .public_key(leaf_key.public_key()).serial_number(serial)
+            .not_valid_before(when(spec["not_before"])).not_valid_after(when(spec["not_after"]))
+            .sign(ca_key, hashes.SHA256()))
+    with open(key, "wb") as f:
+        f.write(leaf_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
+                                       serialization.NoEncryption()))
+    with open(crt, "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    return crt, key
+
+
+def ssh_host_keys(ip, cachedir):
+    """RSA, ECDSA and Ed25519 host keys for one lab SSH server, the same set OpenSSH makes.
+    Kept in cachedir after the first start, because the RSA key takes a few seconds to make."""
+    import io, paramiko
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+    seed = lambda kind: hashlib.sha256(f"brightwell-lab ssh {kind} {ip}".encode()).digest()
+    n256 = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+    keys = [("rsa", paramiko.RSAKey, lambda: det_rsa("ssh " + ip, 3072)),
+            ("ecdsa", paramiko.ECDSAKey,
+             lambda: ec.derive_private_key(int.from_bytes(seed("ecdsa"), "big") % (n256 - 1) + 1, ec.SECP256R1())),
+            ("ed25519", paramiko.Ed25519Key, lambda: ed25519.Ed25519PrivateKey.from_private_bytes(seed("ed25519")))]
+    out = []
+    for kind, cls, make in keys:
+        path = os.path.join(cachedir, f"ssh-{ip}-{kind}.key")
+        if not os.path.exists(path):
+            pem = make().private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.OpenSSH,
+                                       serialization.NoEncryption())
+            with open(path, "wb") as f:
+                f.write(pem)
+        with open(path) as f:
+            out.append(cls.from_private_key(io.StringIO(f.read())))
+    return out
+
+
+def start_ssh(active, cachedir):
+    """SSH servers on dev and git.dev. They introduce themselves as OpenSSH, show their host keys
+    and say which login methods they accept, then refuse every login."""
+    import logging, warnings
+    warnings.filterwarnings("ignore")
+    try:
+        import paramiko
+    except ImportError:
+        print("ssh: python3-paramiko is missing, SSH servers not started", flush=True)
+        return 0
+    logging.getLogger("paramiko").setLevel(logging.CRITICAL)
+
+    class Server(paramiko.ServerInterface):
+        def __init__(self, auth):
+            self.auth = auth
+
+        def get_allowed_auths(self, username):
+            return self.auth
+
+        def check_auth_none(self, username):
+            return paramiko.AUTH_FAILED
+
+        def check_auth_password(self, username, password):
+            time.sleep(2)
+            return paramiko.AUTH_FAILED
+
+        def check_auth_publickey(self, username, key):
+            return paramiko.AUTH_FAILED
+
+    for ip, cfg in active.get("ssh", {}).items():
+        keys = ssh_host_keys(ip, cachedir)
+
+        class Handler(socketserver.BaseRequestHandler):
+            conf, hostkeys = cfg, keys
+
+            def handle(self):
+                t = paramiko.Transport(self.request)
+                t.local_version = self.conf["banner"]
+                for k in self.hostkeys:
+                    t.add_server_key(k)
+                try:
+                    t.start_server(server=Server(self.conf["auth"]))
+                    deadline = time.time() + 30
+                    while t.is_active() and time.time() < deadline:
+                        time.sleep(0.2)
+                except Exception:
+                    pass
+                finally:
+                    t.close()
+
+        srv = TS((ip, 22), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return len(active.get("ssh", {}))
 
 
 # --------------------------------------------------------------------------- Cloud stand-ins (Chapter 12)
@@ -1440,7 +1639,12 @@ def main():
     ap.add_argument("--mail", default="")
     ap.add_argument("--mailcert", default="")
     ap.add_argument("--mailkey", default="")
+    ap.add_argument("--active", action="store_true", help="Chapter 14 onwards: Brightwell on 25 January 2027")
     a = ap.parse_args()
+    active = None
+    if a.active:
+        with open(os.path.join(DATA, "active.json")) as f:
+            active = json.load(f)
 
     resolver = LabResolver(os.path.join(DATA, "zone.json"), a.upstream)
     from dnslib.server import DNSLogger
@@ -1460,7 +1664,10 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     if a.webcerts:
-        print(f"web servers: {start_web(a.webcerts)}", flush=True)
+        print(f"web servers: {start_web(a.webcerts, active)}", flush=True)
+    if active:
+        print(f"ssh servers: {start_ssh(active, a.webcerts)}", flush=True)
+        print("phase: active", flush=True)
 
     if a.cloud:
         start_cloud(a.cloud, a.cloudcert, a.cloudkey)
