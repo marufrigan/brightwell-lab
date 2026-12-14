@@ -1005,9 +1005,14 @@ class WebHandler(BaseHTTPRequestHandler):
         if body or code != 304:
             self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
+        # Headers and page in one write, as a real server sends a small page. Nmap's version
+        # detection needs both in the first piece it reads (Jira's signature spans the two).
+        self._headers_buffer.append(b"\r\n")
         if self.command != "HEAD":
-            self.wfile.write(body)
+            self._headers_buffer.append(body)
+        data = b"".join(self._headers_buffer)
+        self._headers_buffer = []
+        self.wfile.write(data)
 
     def do_HEAD(self):
         self.do_GET()
