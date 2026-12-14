@@ -6,10 +6,10 @@
 set -u
 WS="$HOME/recon/brightwell"; mkdir -p "$WS/scans"
 fig() { printf '@@FIG %s\n' "$1"; }
-run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '@@END\n'; }
+run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; printf '[ch14 %s] %s\n' "$(date +%T)" "$shown" >&2; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '@@END\n'; }
 # Nmap prints the time it started. Show the time in the story (Monday 25 January 2027) instead of the
 # day CI ran. Nothing else in the output is changed.
-at() { printf "sed -E 's/^(Starting Nmap .* at ).*/\\\\1%s/'" "2027-01-25 $1 GMT"; }
+at() { printf "sed -E 's/^(Starting Nmap .* at ).*/\\\\1%s/'" "2027-01-25 $1 +0000"; }
 R="198.51.100.0/27 198.51.100.64/28"
 
 # 14.3 Switch the lab to the active testing window
@@ -31,7 +31,7 @@ run "$WS" "sudo nmap -iL scans/live.txt -oN scans/top1000.txt | grep -E 'report 
 
 # 14.6 Step 3: every port on the VPNs
 fig fig14-6
-run "$WS" "sudo nmap -p- -T4 198.51.100.10,65" "sudo nmap -p- -T4 198.51.100.10,65 | $(at 09:18)"
+run "$WS" "sudo nmap -p- -T4 198.51.100.10,65" "timeout 1500 sudo nmap -p- -T4 198.51.100.10,65 | $(at 09:18)"
 
 # 14.7 Step 4: versions
 fig fig14-7
@@ -65,6 +65,6 @@ run "$WS" "nmap -sT -p 443 198.51.100.10"
 if command -v zenmap >/dev/null && command -v xvfb-run >/dev/null; then
   mkdir -p "$HOME/shots"
   sudo chmod o+r "$WS"/scans/* 2>/dev/null
-  xvfb-run -a -s "-screen 0 1200x780x24" bash "$(dirname "$0")/zenmap-shots.sh" "$WS/scans/brightwell-2027-01-25.xml" "$HOME/shots" \
+  timeout 180 xvfb-run -a -s "-screen 0 1200x780x24" bash "$(dirname "$0")/zenmap-shots.sh" "$WS/scans/brightwell-2027-01-25.xml" "$HOME/shots" \
     > "$HOME/shots/zenmap.log" 2>&1 || true
 fi

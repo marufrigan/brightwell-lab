@@ -4,6 +4,7 @@
 set -u
 XML="$1"; OUT="$2"
 zenmap -f "$XML" &
+ZPID=$!
 W=""
 for _ in $(seq 1 80); do
   W=$(xdotool search --onlyvisible --name 'Zenmap' 2>/dev/null | head -1)
@@ -29,4 +30,4 @@ done
 xdotool mousemove --window "$W" 90 230 click 1
 sleep 2
 import -window root "$OUT/zenmap-6.png"
-kill %1 2>/dev/null || true
+kill "$ZPID" 2>/dev/null || true
