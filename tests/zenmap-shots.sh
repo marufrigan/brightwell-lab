@@ -7,13 +7,10 @@ zenmap -f "$XML" > "$OUT/zenmap-app.log" 2>&1 &
 ZPID=$!
 sleep 25
 echo "zenmap running: $(kill -0 $ZPID 2>/dev/null && echo yes || echo no)"
-# As a normal user Zenmap first shows a "Non-root user" notice: press its OK button.
-for i in 1 2 3; do
-  D=$(xdotool search --name 'Non-root' 2>/dev/null | head -1)
-  [ -z "$D" ] && break
-  echo "closing notice $D"
-  xdotool mousemove 199 128 click 1; sleep 3
-done
+# As a normal user Zenmap first shows a "Non-root user" notice at the top left: press its OK button.
+import -window root "$OUT/zenmap-0.png"
+for w in $(xdotool search --name '.' 2>/dev/null); do echo "win $w: $(xdotool getwindowname $w 2>/dev/null) $(xdotool getwindowgeometry $w 2>/dev/null | tr '\n' ' ')"; done
+xdotool mousemove 199 128 click 1; sleep 4
 W=$(xdotool search --name 'Zenmap' 2>/dev/null | tail -1)
 echo "window: ${W:-none}"
 if [ -n "$W" ]; then
