@@ -138,9 +138,12 @@ run "$WS" "dig +short TXT gov.uk | grep spf1; dig +short TXT _dmarc.gov.uk"
 run "$WS" "checkdmarc gov.uk -o email/real-govuk.json; jq -r '.. | (.warnings? // empty)[], (.error? // empty)' email/real-govuk.json"
 run "$WS" "jq . email/real-ncsc.json | head -150"
 
-# Chapter 14. scanme.nmap.org is the Nmap project's own test machine: the project invites people to
-# scan it, gently, a few times a day. One light scan of each kind, nothing more.
+# Chapter 14. scanme.nmap.org is the Nmap project's own test machine: the project allows people to
+# scan it for testing, up to about a dozen scans a day. Four light scans per run, nothing more.
 fig fig14-r1
 run "$WS" "sudo nmap scanme.nmap.org"
+run "$WS" "sudo nmap -Pn scanme.nmap.org"
 fig fig14-r2
-run "$WS" "sudo nmap -sV -sC -p 22,80 scanme.nmap.org"
+run "$WS" "sudo nmap -Pn -sV -sC -p 22,80 scanme.nmap.org"
+fig fig14-rx
+run "$WS" "nmap -Pn -sT -p 22,80,9929,31337 scanme.nmap.org"
