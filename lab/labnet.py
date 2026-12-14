@@ -1014,6 +1014,15 @@ class WebHandler(BaseHTTPRequestHandler):
         self._headers_buffer = []
         self.wfile.write(data)
 
+    def send_error(self, code, message=None, explain=None):
+        # Errors (bad request, unknown method) must carry the site's own Server header too, or
+        # Nmap's odder probes see Python's "BaseHTTP" banner instead of the product.
+        self.site = self.sites.get(self.server.server_address[0], {})
+        short = self.responses.get(code, ("Error",))[0]
+        body = f"<html><head><title>{code} {short}</title></head><body><h1>{short}</h1></body></html>".encode()
+        self.close_connection = True
+        self.respond(code, body, extra={"Connection": "close"})
+
     def do_HEAD(self):
         self.do_GET()
 
