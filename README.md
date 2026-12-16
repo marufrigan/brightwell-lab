@@ -78,6 +78,15 @@ Each site also sends the security headers listed in `lab/data/active.json`, and 
 Apache 2.2's default icons from `lab/web/icons` (Apache License 2.0, from the Apache HTTP Server project).
 wafw00f sends a few harmless test attacks, so run it only where you have permission, as for any scanner.
 
+Chapter 16 runs Recon-ng and SpiderFoot (`sudo apt install -y recon-ng spiderfoot`) against the lab and compares
+their results with the manual work. Recon-ng's marketplace needs internet access; set its `NAMESERVER` option to
+192.0.2.53 so that it uses the lab's DNS. The lab's Hunter.io stand-in now also returns `country`, `state` and
+`city`, as the real API does, because Recon-ng's hunter_io module reads them.
+
+Chapter 17 turns the findings into a report. [`lab/report/`](lab/report/) holds the findings register
+(`findings.csv`) and the worked example report (`brightwell-recon-report.md`), which you can reuse as a
+template: `pandoc brightwell-recon-report.md -o report.docx` makes a Word file.
+
 Command cheat sheets for the book's chapters are in [`cheatsheets/`](cheatsheets/).
 Every target is an address on your own machine, so scans finish far faster than on the internet.
 

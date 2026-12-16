@@ -1,0 +1,19 @@
+id,rating,score,status,chapter,finding
+R01,Critical,9,Fixed,11,Private SSH key and AWS key in public code history
+R02,Critical,9,Fixed,12,Customer data in a public S3 bucket
+R03,Critical,9,Fixed,8,Remote Desktop open on a backup server
+R04,High,6,Open,9,VPN has no second factor and usernames are public
+R05,High,6,Fixed,9,Former employee's account still enabled
+R06,High,6,Open,14,Unsupported web server on old (Apache 2.2 and PHP 5.3)
+R07,High,6,Fixed,11,Database password in public code history
+R08,High,6,Fixed,10,Commercial spreadsheet with hidden margins public
+R09,High,6,Open,6,Directory listing on files.dev indexed by search engines
+R10,High,6,Open,7,2019 website backup held by the Wayback Machine
+R11,Medium,4,Open,13,DMARC not enforced and no DKIM for the domain
+R12,Medium,4,Open,14,FortiGate factory certificates and admin page on the internet
+R13,Medium,4,Open,14,SSH open to the internet on dev and git.dev
+R14,Medium,4,Open,15,Unsupported PHP 8.2 on the customer portal
+R15,Medium,4,Open,10,Document metadata reveals usernames and server names
+R16,Medium,3,Open,4,DNS zone transfer allowed by the DNS provider
+R17,Low,2,Open,15,No security headers on six websites
+R18,Low,2,Open,10,Photos published with GPS positions

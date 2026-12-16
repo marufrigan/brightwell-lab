@@ -24,7 +24,8 @@ jobs:
             wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog \
             awscli cloud-enum swaks libnet-ssleay-perl libio-socket-ssl-perl \
             nmap nftables python3-paramiko sudo zenmap xvfb xauth xdotool imagemagick fonts-dejavu-core adwaita-icon-theme \
-            whatweb wafw00f
+            whatweb wafw00f \
+            recon-ng spiderfoot chromium chromium-driver python3-selenium pandoc xsltproc gnupg
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -36,6 +37,9 @@ jobs:
           nmap --version | head -1
           whatweb --version
           wafw00f --version | grep version
+          recon-ng --version
+          spiderfoot -V
+          pandoc --version | head -1
       - name: Start the lab
         env:
           LAB_NOW: "2027-01-11 09:12:44"   # fixes the time shown in WHOIS replies, as in the book
@@ -78,6 +82,13 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch14.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch15.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch16.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            python3 /home/kali/brightwell-lab/tests/sf-shots.py > /home/kali/shots-ch16.log 2>&1 || true
+          pkill -f 'spiderfoot -l' || true
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch17.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -89,6 +100,14 @@ jobs:
           for f in /home/kali/shots/*.png; do
             [ -f "$f" ] || continue
             echo "@@PNG fig14-$(basename "$f" .png)"; base64 -w0 "$f"; echo
+          done
+      - name: Print the SpiderFoot screenshots (Chapter 16)
+        if: always()
+        run: |
+          cat /home/kali/shots-ch16.log 2>/dev/null || true
+          for f in /home/kali/shots/ch16/*.png; do
+            [ -f "$f" ] || continue
+            echo "@@PNG fig16-$(basename "$f" .png)"; base64 -w0 "$f"; echo
           done
       - uses: actions/upload-artifact@v4
         with:

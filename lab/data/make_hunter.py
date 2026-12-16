@@ -48,7 +48,8 @@ emails = [
 ]
 out = {"_comment": "Fictional Hunter.io data for the Brightwell Lab (Chapter 9). Built by make_hunter.py.",
        "domains": {D: {"organization": "Brightwell Logistics", "pattern": "{first}.{last}", "accept_all": False,
-                       "disposable": False, "webmail": False, "linked_domains": [], "emails": emails}},
+                       "disposable": False, "webmail": False, "linked_domains": [], "country": "GB", "state": None,
+                       "city": "Leeds", "emails": emails}},
        "account": {"first_name": "Lab", "last_name": "Reader", "email": "reader@lab.example", "plan_name": "Free",
                    "plan_level": 0, "reset_date": "2027-02-01", "team_id": 0,
                    "requests": {"credits": {"used": 0, "available": 50},

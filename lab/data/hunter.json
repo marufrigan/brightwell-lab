@@ -8,6 +8,9 @@
    "disposable": false,
    "webmail": false,
    "linked_domains": [],
+   "country": "GB",
+   "state": null,
+   "city": "Leeds",
    "emails": [
     {
      "value": "helen.marsh@brightwell-logistics.co.uk",
