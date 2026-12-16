@@ -8,30 +8,30 @@ fig() { printf '@@FIG %s\n' "$1"; }
 run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; printf '[ch17 %s] %s\n' "$(date +%T)" "$shown" >&2; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '\n@@END\n'; }
 EV=brightwell-evidence-2027-01-29.tar.gz
 
-# 17.2 Step 1: the findings register
+# 17.3 Step 1: the findings register
 fig fig17-1
 run "$WS" "mkdir -p report && cp ~/brightwell-lab/lab/report/* report/"
 run "$WS" "ls report"
 fig fig17-2
 run "$WS" "column -s, -t report/findings.csv"
 
-# 17.3 Step 2: rank and count
+# 17.4 Step 2: rank and count
 fig fig17-3
 run "$WS" "tail -n +2 report/findings.csv | cut -d, -f2,4 | sort | uniq -c"
 fig fig17-4
 run "$WS" "awk -F, '\$4 == \"Open\"' report/findings.csv | sort -t, -k3,3nr -k1,1 | cut -d, -f1,2,6 | column -s, -t"
 
-# 17.4 Step 3: the host appendix from Nmap's XML
+# 17.8 Step 3: the host appendix from Nmap's XML
 fig fig17-5
 run "$WS" "xsltproc scans/brightwell-2027-01-25.xml -o report/appendix-a-hosts.html"
 run "$WS" "grep -c 'open' report/appendix-a-hosts.html"
 
-# 17.5 Step 4: the report as a Word document
+# 17.9 Step 4: the report as a Word document
 fig fig17-6
 run "$WS" "pandoc report/brightwell-recon-report.md -o report/brightwell-recon-report.docx"
 run "$WS" "ls report"
 
-# 17.6 Step 5: evidence, hashed and encrypted
+# 17.10 Step 5: evidence, hashed and encrypted
 fig fig17-7
 run "$WS" "for d in */; do printf '%4d  %s\n' \"\$(find \"\$d\" -type f | wc -l)\" \"\$d\"; done"
 fig fig17-8
