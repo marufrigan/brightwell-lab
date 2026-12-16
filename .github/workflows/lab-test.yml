@@ -12,7 +12,7 @@ jobs:
     name: Kali Linux (kali-rolling)
     runs-on: ubuntu-latest
     container:
-      image: kalilinux/kali-rolling
+      image: mirror.gcr.io/kalilinux/kali-rolling   # Google's copy of Docker Hub's image: avoids Docker Hub's pull limits on shared runners
       options: --cap-add=NET_ADMIN
     steps:
       - name: Install packages
