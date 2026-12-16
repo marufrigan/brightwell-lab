@@ -14,7 +14,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates procps \
-            nftables python3-paramiko python3-cryptography sudo spiderfoot recon-ng chromium chromium-driver python3-selenium
+            nftables python3-paramiko python3-cryptography sudo spiderfoot recon-ng chromium chromium-driver python3-selenium faketime
       - uses: actions/checkout@v4
       - name: Start lab
         env:

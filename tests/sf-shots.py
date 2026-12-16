@@ -5,6 +5,7 @@ chromium-driver and python3-selenium."""
 import json, os, time, urllib.request
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
 
 out = os.path.expanduser("~/shots/ch16"); os.makedirs(out, exist_ok=True)
 base = "http://127.0.0.1:5001"
@@ -15,7 +16,7 @@ o = webdriver.ChromeOptions()
 for a in ("--headless=new", "--no-sandbox", "--disable-gpu", "--window-size=1400,900", "--force-device-scale-factor=1"):
     o.add_argument(a)
 o.binary_location = "/usr/bin/chromium"
-d = webdriver.Chrome(options=o)
+d = webdriver.Chrome(options=o, service=Service("/usr/bin/chromedriver"))
 def shot(name, wait=4):
     time.sleep(wait); d.save_screenshot(f"{out}/{name}.png"); print("saved", name)
 d.get(base + "/"); shot("scans")
