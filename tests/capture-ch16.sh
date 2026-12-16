@@ -23,7 +23,7 @@ SFM="sfp_dnsresolve,sfp_crt,sfp_hackertarget,sfp_dnsbrute,sfp_spider,sfp_email,s
 rm -rf ~/.recon-ng/workspaces/brightwell
 # SpiderFoot prints and stores the time. It runs with the clock moved to the story's day (Wednesday
 # 27 January 2027); "@" lets the clock keep running, so the tool's timeouts still work.
-FT="faketime '@2027-01-27 10:05:00'"
+FT="faketime -f '@2027-01-27 10:05:00'"
 
 # 16.2 Step 0: the tools
 fig fig16-1
