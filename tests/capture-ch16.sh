@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Chapter 16 terminal figures: automating recon with Recon-ng and SpiderFoot, against the lab in its active
+# phase (Wednesday 27 January 2027). Run as the kali user after capture-ch6.sh (it compares the tools' results
+# with subdomains/in-scope.txt) and capture-ch15.sh. Needs internet access for Recon-ng's marketplace.
+set -u
+WS="$HOME/recon/brightwell"; mkdir -p "$WS/auto"
+D=brightwell-logistics.co.uk
+fig() { printf '@@FIG %s\n' "$1"; }
+run() { local dir="$1" shown="$2" real="${3:-$2}"; printf '@@CMD %s\t%s\n' "$dir" "$shown"; printf '[ch16 %s] %s\n' "$(date +%T)" "$shown" >&2; (cd "${dir/#\~/$HOME}" && bash -c "$real" 2>&1); printf '\n@@END\n'; }
+# Recon-ng is interactive. Each figure shows one session: the commands the reader types at the
+# [recon-ng] prompt, taken from a file with -r so that CI can type them. The start-up banner is dropped.
+RC="$HOME/.rc16"; mkdir -p "$RC"
+rng() {  # rng <figure-file> <command> ...: write the session's commands, then run it
+  local f="$RC/$1"; shift; printf '%s\n' "$@" exit > "$f"
+  echo "recon-ng -w brightwell -r $f 2>&1 | sed -n '/^\[recon-ng\]/,\$p'"
+}
+# SpiderFoot modules used in this chapter (Step 5)
+SFM="sfp_dnsresolve,sfp_crt,sfp_hackertarget,sfp_dnsbrute,sfp_spider,sfp_email,sfp_webserver,sfp_s3bucket,sfp_sslcert"
+
+[ "$(cat /var/lib/brightwell-lab/phase 2>/dev/null)" = active ] || (cd ~/brightwell-lab && sudo ./lab.sh active >/dev/null)
+
+# 16.2 Step 0: the tools
+fig fig16-1
+run "~" "recon-ng --version"
+run "~" "spiderfoot -V" "spiderfoot -V 2>&1"
+
+# 16.3 Step 1: a workspace and the marketplace
+fig fig16-2
+run "$WS" "recon-ng -w brightwell" "$(rng s1 'marketplace refresh' 'marketplace search domains-hosts')"
+
+# 16.4 Step 2: install modules, point Recon-ng at the lab's DNS, add the domain
+fig fig16-3
+run "$WS" "recon-ng -w brightwell" "$(rng s2 'marketplace install hackertarget' 'marketplace install certificate_transparency' \
+  'marketplace install hosts-hosts/resolve' 'marketplace install hunter_io' 'marketplace install reporting/list' \
+  'options set NAMESERVER 192.0.2.53' 'db insert domains' "$D" '' 'show domains')"
+
+# 16.5 Step 3: run the host modules
+fig fig16-4
+run "$WS" "recon-ng -w brightwell" "$(rng s3 'options set VERBOSITY 0' 'modules load hackertarget' 'run' 'modules load certificate_transparency' 'run' \
+  'modules load hosts-hosts/resolve' 'run' 'show hosts')"
+
+# 16.6 Step 4: people, and the summary
+fig fig16-5
+run "$WS" "recon-ng -w brightwell" "$(rng s4 'keys add hunter_io YOUR_HUNTER_KEY' 'modules load hunter_io' 'run' 'show contacts' 'dashboard')"
+
+# 16.7 Step 5: compare with what we found by hand
+fig fig16-6
+run "$WS" "recon-ng -w brightwell" "$(rng s5 'modules load reporting/list' 'options set COLUMN host' \
+  "options set FILENAME $WS/auto/recon-ng-hosts.txt" 'run')"
+run "$WS" "sort -u auto/recon-ng-hosts.txt > auto/tool-hosts.txt"
+run "$WS" "comm -3 auto/tool-hosts.txt subdomains/in-scope.txt"
+
+# 16.8 SpiderFoot: modules
+fig fig16-7
+run "$WS" "spiderfoot -M 2>/dev/null | wc -l"
+run "$WS" "spiderfoot -M 2>/dev/null | grep -E '^sfp_(dnsresolve|crt|hackertarget|dnsbrute|spider|email|webserver|s3bucket|sslcert) '"
+
+# 16.9 SpiderFoot: a scan from the command line
+fig fig16-8
+run "$WS" "spiderfoot -s $D -m $SFM -o csv -n -S 70 > auto/sf.csv 2> auto/sf.log"
+run "$WS" "cut -d , -f 2 auto/sf.csv | sort | uniq -c | sort -rn"
+
+fig fig16-9
+run "$WS" "grep -E ',(Email Address|Web Server|Internet Name - Unresolved),' auto/sf.csv | cut -d , -f 2,4 | sort -u"
+
+# 16.10 What SpiderFoot did not say
+fig fig16-10
+run "$WS" "grep -E 'ERROR|wrap_socket' auto/sf.log | cut -d ' ' -f 3- | cut -c 1-90 | sort | uniq -c | sort -rn | head"
+run "$WS" "grep -c 'Spawning thread to check bucket' auto/sf.log"
+run "$WS" "grep -o 'https://[a-z-]*\.s3\.amazonaws\.com' auto/sf.log | sort -u | head -4"
+
+# 16.11 The web interface
+fig fig16-11
+run "$WS" "spiderfoot -l 127.0.0.1:5001" "(spiderfoot -l 127.0.0.1:5001 > /tmp/sfweb.log 2>&1 &); sleep 8; cat /tmp/sfweb.log"
+
+# For the author only
+fig fig16-x
+run "$WS" "head -3 auto/sf.csv; wc -l auto/sf.csv"
+run "$WS" "cat auto/sf.csv | cut -c 1-160"
+run "$WS" "grep -E 'initiated|finished|completed|Scan \[' auto/sf.log | head; tail -5 auto/sf.log"
+run "$WS" "curl -s http://127.0.0.1:5001/scanlist"
+run "$WS" "recon-cli -w brightwell -C 'show contacts'"

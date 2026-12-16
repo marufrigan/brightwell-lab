@@ -14,7 +14,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates procps \
-            nftables python3-paramiko python3-cryptography sudo spiderfoot recon-ng chromium xvfb
+            nftables python3-paramiko python3-cryptography sudo spiderfoot recon-ng chromium chromium-driver python3-selenium
       - uses: actions/checkout@v4
       - name: Start lab
         env:
@@ -26,7 +26,12 @@ jobs:
           echo 'kali ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/kali
           cp -r "$GITHUB_WORKSPACE" /home/kali/brightwell-lab && chown -R kali:kali /home/kali/brightwell-lab
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-            bash /home/kali/brightwell-lab/tests/explore-ch16.sh
+            bash -c 'mkdir -p ~/recon/brightwell/subdomains && printf "%s.brightwell-logistics.co.uk\n" api dev files.dev git.dev jira old portal staging vpn wkf-vpn > ~/recon/brightwell/subdomains/in-scope.txt'
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch16.sh
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            python3 /home/kali/brightwell-lab/tests/sf-shots.py
+          for f in /home/kali/shots/ch16/*.png; do echo "@@PNG fig16-$(basename "$f" .png)"; base64 -w0 "$f"; echo; done
       - name: lab log
         if: always()
         run: tail -200 /var/lib/brightwell-lab/labnet.log

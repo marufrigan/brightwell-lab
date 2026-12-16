@@ -587,7 +587,8 @@ def hunter(h):
     if limit + offset > 10:
         return error(400, "pagination_error", "You're limited to 10 email addresses per domain. Upgrade your plan to get more results.")
     d = data["domains"].get(domain, {"organization": None, "pattern": None, "accept_all": False, "disposable": False,
-                                     "webmail": False, "linked_domains": [], "emails": []})
+                                     "webmail": False, "linked_domains": [], "country": None, "state": None,
+                                     "city": None, "emails": []})
     emails = [e for e in d["emails"] if not qs.get("type") or e["type"] == qs["type"]]
     out = {k: v for k, v in d.items() if k != "emails"}
     out = {"domain": domain, **out, "emails": emails[offset:offset + limit]}
