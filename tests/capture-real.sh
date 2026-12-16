@@ -138,6 +138,13 @@ run "$WS" "dig +short TXT gov.uk | grep spf1; dig +short TXT _dmarc.gov.uk"
 run "$WS" "checkdmarc gov.uk -o email/real-govuk.json; jq -r '.. | (.warnings? // empty)[], (.error? // empty)' email/real-govuk.json"
 run "$WS" "jq . email/real-ncsc.json | head -150"
 
+# Chapter 15. One ordinary page request each to the authors' own training website (GitHub Pages):
+# WhatWeb at its default level 1 asks for the home page once, like a browser. No wafw00f here: it sends
+# attack strings, and the site is hosted on GitHub's servers.
+fig fig15-r1
+run "$WS" "whatweb https://www.brightwell-logistics.co.uk"
+run "$WS" "curl -sI https://www.brightwell-logistics.co.uk | grep -iE '^(server|via|x-served-by|x-cache|x-github-request-id|strict-transport)'"
+
 # Chapter 14. scanme.nmap.org is the Nmap project's own test machine: the project allows people to
 # scan it for testing, up to about a dozen scans a day. Four light scans, only when SCANME=1 is set
 # (the book's figures were captured on 14 December 2026), so routine CI runs leave it alone.

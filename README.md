@@ -70,6 +70,15 @@ lets through only the ports in `lab/data/active.json` (every other port is *filt
 FortiGate), the FortiGate VPNs answer on ports 443 and 10443 with their factory certificates, and dev and
 git.dev run SSH. The firewall is an nftables table called `brightwell_lab`, which only touches traffic to
 Brightwell's lab ranges. `sudo ./lab.sh passive` switches back for Chapters 2 to 13, and `stop` removes it too.
+
+Chapter 15 uses curl, WhatWeb and wafw00f (`sudo apt install -y whatweb wafw00f`) in the active week. In
+that phase the FortiGate in front of the customer portal (198.51.100.20) has its web application firewall
+switched on: requests carrying common attack strings get a FortiGate block page (403) instead of the site.
+Each site also sends the security headers listed in `lab/data/active.json`, and old (198.51.100.30) serves
+Apache 2.2's default icons from `lab/web/icons` (Apache License 2.0, from the Apache HTTP Server project).
+wafw00f sends a few harmless test attacks, so run it only where you have permission, as for any scanner.
+
+Command cheat sheets for the book's chapters are in [`cheatsheets/`](cheatsheets/).
 Every target is an address on your own machine, so scans finish far faster than on the internet.
 
 ## Use

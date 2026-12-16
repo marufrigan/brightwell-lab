@@ -30,7 +30,7 @@ Runs, on lab-only addresses:
 Everything here is fictional lab data. Nothing describes a real network.
 """
 import argparse, base64, hashlib, html, ipaddress, json, os, re, socketserver, ssl, sys, threading, time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote_plus, urlsplit
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -924,7 +924,7 @@ def codehub_api(h):
 STATIC_HOSTS = ("codeanswers.example", "forum.firewall-users.example", "codehub.example")
 CTYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".txt": "text/plain; charset=utf-8",
           ".xml": "application/xml", ".pdf": "application/pdf", ".png": "image/png",
-          ".jpg": "image/jpeg",
+          ".jpg": "image/jpeg", ".gif": "image/gif",
           ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 
@@ -1035,11 +1035,39 @@ class WebHandler(BaseHTTPRequestHandler):
                 b"<hr><center>" + site.get("server", "").split(" ")[0].encode() + b"</center>\r\n</body>\r\n</html>\r\n")
         return self.respond(405, body)
 
+    # Chapter 15: the FortiGate in front of the customer portal has its web application firewall
+    # switched on. Requests that carry a common attack string get FortiGate's block page instead of
+    # the site. These are the strings wafw00f and most scanners send.
+    WAF_PATTERNS = ("<script", "union select", "../", "/etc/passwd", "<!entity", "/bin/cat", " or sleep(")
+
+    def waf_block(self, host):
+        raw = unquote_plus(self.path).lower()
+        if not any(p in raw for p in self.WAF_PATTERNS):
+            return False
+        url = html.escape(f"{host}{self.path}")
+        body = (
+            "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Web Application Firewall</title>\n"
+            "<style>body{font-family:Arial,Helvetica,sans-serif;background:#f4f4f4;color:#333}"
+            ".box{max-width:640px;margin:60px auto;background:#fff;border-top:6px solid #c8102e;padding:24px 32px}"
+            "h1{font-size:22px}td{padding:4px 12px 4px 0}</style>\n</head>\n<body>\n<div class=\"box\">\n"
+            "<h1>Web Application Firewall</h1>\n"
+            "<p>The page cannot be displayed. Please contact your administrator for additional information.</p>\n"
+            f"<table>\n<tr><td>URL:</td><td>{url}</td></tr>\n"
+            "<tr><td>Event ID:</td><td>10000017</td></tr>\n"
+            f"<tr><td>Client IP:</td><td>{html.escape(self.client_address[0])}</td></tr>\n</table>\n"
+            "<p><a href=\"https://globalurl.fortinet.net/\">FortiGate</a></p>\n</div>\n</body>\n</html>\n").encode()
+        site, self.site = self.site, {}          # the FortiGate answers, not nginx: no Server header
+        self.respond(403, body)
+        self.site = site
+        return True
+
     def do_GET(self):
         self.site = site = self.sites[self.server.server_address[0]]
         host = (self.headers.get("Host") or self.server.server_address[0]).split(":")[0].lower()
         path = urlsplit(self.path).path
         https = self.server.scheme == "https"
+        if site.get("waf") and self.waf_block(host):
+            return
         if not https and site.get("http") == "redirect":
             return self.respond(301, ctype="text/html", extra={"Location": f"https://{host}{self.path}"})
         for src, dest in site.get("redirects", {}).items():
@@ -1080,7 +1108,11 @@ def start_web(certdir, active=None):
             sites.pop(ip, None)
         for ip, over in active.get("web", {}).items():
             if ip in sites:
-                sites[ip] = {**sites[ip], **over}
+                merged = {**sites[ip], **over}
+                for key in ("headers", "pages"):    # these add to the site's own, not replace them
+                    if key in over:
+                        merged[key] = {**sites[ip].get(key, {}), **over[key]}
+                sites[ip] = merged
     WebHandler.sites = sites
     for ip, site in sites.items():
         if site.get("https"):

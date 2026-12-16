@@ -23,7 +23,8 @@ jobs:
             golang-go pipx util-linux passwd faketime dnsrecon theharvester ruby git \
             wget file libimage-exiftool-perl libarchive-zip-perl bsdextrautils trufflehog \
             awscli cloud-enum swaks libnet-ssleay-perl libio-socket-ssl-perl \
-            nmap nftables python3-paramiko sudo zenmap xvfb xauth xdotool imagemagick fonts-dejavu-core adwaita-icon-theme
+            nmap nftables python3-paramiko sudo zenmap xvfb xauth xdotool imagemagick fonts-dejavu-core adwaita-icon-theme \
+            whatweb wafw00f
       - uses: actions/checkout@v4
       - name: Show versions
         run: |
@@ -33,6 +34,8 @@ jobs:
           jq --version
           python3 --version
           nmap --version | head -1
+          whatweb --version
+          wafw00f --version | grep version
       - name: Start the lab
         env:
           LAB_NOW: "2027-01-11 09:12:44"   # fixes the time shown in WHOIS replies, as in the book
@@ -73,6 +76,8 @@ jobs:
             bash /home/kali/brightwell-lab/tests/capture-ch13.sh >> figures/figures.txt
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-ch14.sh >> figures/figures.txt
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 TZ=Europe/London PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/capture-ch15.sh >> figures/figures.txt
           ./lab.sh stop
           runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             bash /home/kali/brightwell-lab/tests/capture-real.sh >> figures/figures.txt
@@ -173,6 +178,15 @@ jobs:
             sleep 30
           done
           echo "@@PNG fig8-s1"; base64 -w0 /tmp/fig8-s1.png; echo
+      - name: Screenshot the portal's web application firewall block page (Chapter 15, active week)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y nftables python3-paramiko
+          sudo ./lab.sh active
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
+            --host-resolver-rules="MAP portal.brightwell-logistics.co.uk 198.51.100.20" --window-size=1000,520 \
+            --screenshot=/tmp/fig15-s1.png 'https://portal.brightwell-logistics.co.uk/?id=<script>' 2>&1 | grep -v dbus || true
+          if [ -f /tmp/fig15-s1.png ]; then echo "@@PNG fig15-s1"; base64 -w0 /tmp/fig15-s1.png; echo; fi
       - name: Show lab log and listening sockets
         if: always()
         run: |
