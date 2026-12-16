@@ -178,15 +178,6 @@ jobs:
             sleep 30
           done
           echo "@@PNG fig8-s1"; base64 -w0 /tmp/fig8-s1.png; echo
-      - name: Screenshot the portal's web application firewall block page (Chapter 15, active week)
-        continue-on-error: true
-        run: |
-          sudo apt-get install -y nftables python3-paramiko
-          sudo ./lab.sh active
-          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --ignore-certificate-errors \
-            --host-resolver-rules="MAP portal.brightwell-logistics.co.uk 198.51.100.20" --window-size=1000,520 \
-            --screenshot=/tmp/fig15-s1.png 'https://portal.brightwell-logistics.co.uk/?id=<script>' 2>&1 | grep -v dbus || true
-          if [ -f /tmp/fig15-s1.png ]; then echo "@@PNG fig15-s1"; base64 -w0 /tmp/fig15-s1.png; echo; fi
       - name: Show lab log and listening sockets
         if: always()
         run: |
