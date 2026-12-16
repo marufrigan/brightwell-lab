@@ -1,0 +1,32 @@
+name: Explore ch16
+on:
+  push:
+    branches: [ch16-dev]
+jobs:
+  kali:
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+      options: --cap-add=NET_ADMIN
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            whois dnsutils curl jq git python3 python3-dnslib iproute2 openssl ca-certificates procps \
+            nftables python3-paramiko python3-cryptography sudo spiderfoot recon-ng chromium xvfb
+      - uses: actions/checkout@v4
+      - name: Start lab
+        env:
+          LAB_NOW: "2027-01-11 09:12:44"
+        run: ./lab.sh start && ./lab.sh active
+      - name: Explore
+        run: |
+          useradd -m -s /bin/bash kali
+          echo 'kali ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/kali
+          cp -r "$GITHUB_WORKSPACE" /home/kali/brightwell-lab && chown -R kali:kali /home/kali/brightwell-lab
+          runuser -u kali -- env -i HOME=/home/kali USER=kali LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            bash /home/kali/brightwell-lab/tests/explore-ch16.sh
+      - name: lab log
+        if: always()
+        run: tail -200 /var/lib/brightwell-lab/labnet.log
